@@ -1,0 +1,30 @@
+{
+  "name": "frontend-cite-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Cite parts of a web interface while you use it: point, speak, keep browsing.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/overlay",
+    "packages/voice",
+    "packages/browser-playwright",
+    "packages/cli"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -b packages/core packages/voice packages/browser-playwright packages/cli && tsc -p packages/overlay",
+    "clean": "node scripts/clean.mjs",
+    "test": "npm run build && node --test \"tests/unit/**/*.test.mjs\"",
+    "test:e2e": "npm run build && node --test --test-concurrency=1 \"tests/e2e/**/*.test.mjs\"",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "demo": "node examples/demo-crm/server.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "~5.7.2"
+  }
+}

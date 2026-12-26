@@ -1,0 +1,21 @@
+node_modules/
+dist/
+*.tsbuildinfo
+# Sessions, profiles, models and exports never belong in the repository.
+.frontend-cite/
+sessions/
+profiles/
+models/
+exports/
+*.wav
+*.webm
+*.ggml
+*.bin
+.env
+.env.*
+coverage/
+spikes/results/*.json
+!spikes/results/.gitkeep
+*.log
+.DS_Store
+Thumbs.db
