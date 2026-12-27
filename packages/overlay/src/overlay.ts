@@ -515,7 +515,8 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         undoDelete();
       } else if (e.altKey && e.code === "KeyR") {
         e.preventDefault();
-        togglePanel(false);
+        // Holding Alt+R repeats the key, and the repeats land here once focus moved into the panel.
+        if (!e.repeat) togglePanel(false);
       }
       return;
     }

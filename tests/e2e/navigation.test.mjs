@@ -134,6 +134,25 @@ test("panel: Alt+R opens it, edits keep the original, delete and Ctrl+Z restore"
   }
 });
 
+test("panel: holding Alt+R (key repeat) opens it and leaves it open", async () => {
+  const s = await startSession();
+  try {
+    const { page } = s;
+    await page.keyboard.down("Alt");
+    await page.keyboard.down("r");
+    await waitFor(() => page.evaluate(() => document.activeElement?.tagName === "FRONTEND-CITE-OVERLAY"));
+    for (let i = 0; i < 5; i++) await page.keyboard.down("r"); // auto-repeat
+    await page.keyboard.up("r");
+    await page.keyboard.up("Alt");
+    await sleep(300);
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), "FRONTEND-CITE-OVERLAY", "the panel is still open");
+    await page.keyboard.press("Alt+r");
+    await waitFor(() => page.evaluate(() => document.activeElement?.tagName !== "FRONTEND-CITE-OVERLAY"));
+  } finally {
+    await s.close();
+  }
+});
+
 test("a reviewed page cannot load the recorder origin that holds the microphone permission", async () => {
   const s = await startSession();
   try {
