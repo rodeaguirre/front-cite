@@ -55,7 +55,15 @@ npm run build
 npx frontend-cite doctor
 ```
 
-Inside the checkout, run the CLI as `npx frontend-cite …`. Running it from any folder (`npm install -g frontend-cite`) will work once the package is published.
+Inside the checkout, run the CLI as `npx frontend-cite …`. To install it for every folder, build one self-contained package and install it globally:
+
+```
+node scripts/pack-cli.mjs dist-pack
+npm install -g --ignore-scripts dist-pack/frontend-cite-0.1.0.tgz
+frontend-cite doctor
+```
+
+Once the package is published to npm, `npm install -g frontend-cite` will do the same.
 
 `npm ci` installs three packages: TypeScript and Node type definitions for the build, and `playwright-core`, which does not bundle a browser. Install scripts are disabled in [`.npmrc`](.npmrc).
 
@@ -143,7 +151,7 @@ Architecture: [docs/architecture.md](docs/architecture.md). Evidence contract: [
 
 ## Uninstall
 
-Delete the checkout, then delete the data folder above, which holds sessions, profiles and models. In Claude Code: `/plugin uninstall frontend-cite@frontend-cite`.
+`npm uninstall -g frontend-cite` if you installed it globally, then delete the checkout and the data folder above, which holds sessions, profiles and models. In Claude Code: `/plugin uninstall frontend-cite@frontend-cite`.
 
 ## License
 

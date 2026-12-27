@@ -48,5 +48,10 @@ jobs:
         continue-on-error: ${{ !matrix.e2e-required }}
         env:
           FC_CHANNEL: ${{ matrix.channel }}
-      - name: Package contents
-        run: npm pack --dry-run --workspace packages/cli
+      - name: Self-contained package installs and runs
+        run: |
+          node scripts/pack-cli.mjs dist-pack
+          npm install -g --ignore-scripts dist-pack/frontend-cite-0.1.0.tgz
+          frontend-cite --version
+          frontend-cite doctor --json
+        shell: bash

@@ -20,7 +20,12 @@ npx frontend-cite doctor
 npx frontend-cite review --url http://localhost:3000
 ```
 
-Dentro del repositorio, ejecutá la CLI con `npx frontend-cite …`. La instalación global (`npm install -g frontend-cite`) va a estar disponible cuando se publique el paquete.
+Dentro del repositorio, ejecutá la CLI con `npx frontend-cite …`. Para usarla desde cualquier carpeta:
+
+```
+node scripts/pack-cli.mjs dist-pack
+npm install -g --ignore-scripts dist-pack/frontend-cite-0.1.0.tgz
+```
 
 `review` abre el navegador y devuelve un identificador de sesión. La sesión sigue activa aunque el comando termine. Si la aplicación pide iniciar sesión, iniciala vos en esa ventana. Para conservar ese login entre sesiones usá `--profile <nombre>`.
 
