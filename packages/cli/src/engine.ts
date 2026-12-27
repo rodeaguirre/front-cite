@@ -139,6 +139,8 @@ export class Engine {
       case "pause":
         this.paused = msg.paused;
         return this.broadcastState();
+      case "allow-origin":
+        return this.allowOrigin(page);
       case "remeasure-result": {
         const g = this.gestures.get(msg.gid);
         g?.remeasure?.({ rect: msg.rect, scroll: msg.scroll });
@@ -333,6 +335,21 @@ export class Engine {
     if (!this.closed) void this.browser?.send(g.page, { type: "toast", text: this.text("interrupted"), level: "warn" });
     await this.broadcastState();
     if (audio) this.queueTranscription(g.citation, audio);
+  }
+
+  /** The user asked, with a trusted key press, to cite on the site this page is showing. */
+  private async allowOrigin(page: Page) {
+    let url: URL;
+    try {
+      url = new URL(page.url());
+    } catch {
+      return;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") return;
+    if (!this.opts.allowedOrigins.includes(url.origin)) this.opts.allowedOrigins.push(url.origin);
+    await this.store.update({ allowedOrigins: [...this.opts.allowedOrigins] });
+    await this.browser?.allowOrigin(url.origin);
+    this.outOfScope = false;
   }
 
   private onNavigated(page: Page, url: string, sameDocument: boolean) {

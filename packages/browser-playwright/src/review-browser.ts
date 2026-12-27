@@ -47,6 +47,7 @@ interface Attached {
   cdp: CDPSession;
   mainFrameId: string | null;
   contextId: number | null;
+  scriptId: string | null;
 }
 
 /**
@@ -133,7 +134,7 @@ export class ReviewBrowser {
     if (this.creatingRecorder || this.attaching.has(page) || this.attached.has(page) || page === this.recorderPage || this.isRecorder(page)) return;
     this.attaching.add(page);
     const cdp = await this.context.newCDPSession(page);
-    const state: Attached = { cdp, mainFrameId: null, contextId: null };
+    const state: Attached = { cdp, mainFrameId: null, contextId: null, scriptId: null };
     this.attached.set(page, state);
     cdp.on("Runtime.executionContextCreated", ({ context }) => {
       const aux = context.auxData as { frameId?: string } | undefined;
@@ -168,14 +169,9 @@ export class ReviewBrowser {
     await cdp.send("Page.enable");
     await cdp.send("Runtime.enable");
     await cdp.send("Runtime.addBinding", { name: this.binding, executionContextName: WORLD });
-    const source = buildOverlayScript({
-      binding: this.binding,
-      receiver: this.receiver,
-      allowedOrigins: this.opts.allowedOrigins,
-      holdMs: this.opts.holdMs,
-      lang: this.opts.lang,
-    });
-    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source, worldName: WORLD });
+    const source = this.overlaySource();
+    const { identifier } = await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source, worldName: WORLD });
+    state.scriptId = identifier;
     // A page that already has a document (a popup, a restored tab) gets the overlay now.
     const url = page.url();
     if (url && url !== "about:blank") {
@@ -183,6 +179,43 @@ export class ReviewBrowser {
       state.contextId = executionContextId;
       await cdp.send("Runtime.evaluate", { expression: source, contextId: executionContextId });
     }
+  }
+
+  private overlaySource(): string {
+    return buildOverlayScript({
+      binding: this.binding,
+      receiver: this.receiver,
+      allowedOrigins: this.opts.allowedOrigins,
+      holdMs: this.opts.holdMs,
+      lang: this.opts.lang,
+    });
+  }
+
+  /**
+   * Lets the overlay cite on one more origin, from now on and in every tab,
+   * without reloading the pages the user has open.
+   */
+  async allowOrigin(origin: string): Promise<void> {
+    if (!this.opts.allowedOrigins.includes(origin)) this.opts.allowedOrigins.push(origin);
+    const source = this.overlaySource();
+    await Promise.all(
+      [...this.attached.entries()].map(async ([page, state]) => {
+        try {
+          if (state.scriptId) await state.cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: state.scriptId });
+          const { identifier } = await state.cdp.send("Page.addScriptToEvaluateOnNewDocument", { source, worldName: WORLD });
+          state.scriptId = identifier;
+          let current = "";
+          try {
+            current = new URL(page.url()).origin;
+          } catch {
+            /* not a URL */
+          }
+          if (current === origin && state.contextId) await state.cdp.send("Runtime.evaluate", { expression: source, contextId: state.contextId });
+        } catch {
+          /* the page closed meanwhile */
+        }
+      }),
+    );
   }
 
   private isRecorder(page: Page) {

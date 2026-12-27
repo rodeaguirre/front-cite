@@ -31,6 +31,7 @@ export type OverlayMessage =
   | { type: "cancel"; gid: string }
   | { type: "interrupt"; gid: string; reason: "focus-lost" | "navigation" | "hidden" }
   | { type: "pause"; paused: boolean }
+  | { type: "allow-origin" }
   | { type: "panel-list" }
   | { type: "panel-edit"; id: string; text: string }
   | { type: "panel-delete"; id: string }
@@ -174,6 +175,9 @@ export function parseOverlayMessage(raw: string): OverlayMessage | null {
     }
     case "pause":
       return { type: "pause", paused: o.paused === true };
+    case "allow-origin":
+      // Carries no origin on purpose: the engine takes it from the page itself.
+      return { type: "allow-origin" };
     case "panel-list":
       return { type: "panel-list" };
     case "panel-edit": {

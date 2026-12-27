@@ -60,14 +60,19 @@ interface PanelItem {
 
 function frontendCiteOverlay(cfg: OverlayConfig): void {
   if (window.top !== window) return;
-  if (!cfg.allowedOrigins.includes(location.origin)) return;
   const g = globalThis as unknown as Record<string, unknown>;
   const binding = g[cfg.binding] as ((payload: string) => void) | undefined;
   if (typeof binding !== "function") return;
   if (g.__frontendCiteLoaded) return;
-  g.__frontendCiteLoaded = true;
-
   const ATTR = "data-frontend-cite-overlay";
+  if (!cfg.allowedOrigins.includes(location.origin)) {
+    offSiteNotice(cfg, binding, ATTR);
+    return;
+  }
+  g.__frontendCiteLoaded = true;
+  // This site was just allowed: drop the notice that offered it.
+  document.querySelectorAll(`[${ATTR}="off-site"]`).forEach((n) => n.remove());
+
   const lang = cfg.lang ?? (navigator.language.toLowerCase().startsWith("es") ? "es" : "en");
   const T = lang === "es"
     ? {
@@ -75,6 +80,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         outside: "El puntero está fuera de la página: volvé a intentar", noArea: "Falta el área: arrastrá con V presionada",
         overlayTarget: "Apuntá a la página, no al panel", panel: "Notas", close: "Cerrar", del: "Borrar",
         undo: "Deshacer (Ctrl+Z)", empty: "Todavía no hay citas", original: "Original", noText: "Sin transcripción: escribí la nota acá",
+        transcribing: "Transcribiendo… (podés escribir igual)",
         mic: { ready: "mic listo", cold: "mic", denied: "mic denegado", unavailable: "sin mic" },
         hint: "Espacio: elemento · V+arrastrar: área · Shift+Espacio: vista · Alt+R: notas · Alt+P: pausa",
         interrupted: "Cita interrumpida: quedó como borrador",
@@ -86,6 +92,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         outside: "Pointer is outside the page: try again", noArea: "No area selected: drag while holding V",
         overlayTarget: "Point at the page, not the panel", panel: "Notes", close: "Close", del: "Delete",
         undo: "Undo (Ctrl+Z)", empty: "No citations yet", original: "Original", noText: "No transcript: type the note here",
+        transcribing: "Transcribing… (you can type anyway)",
         mic: { ready: "mic ready", cold: "mic", denied: "mic denied", unavailable: "no mic" },
         hint: "Space: element · V+drag: area · Shift+Space: view · Alt+R: notes · Alt+P: pause",
         interrupted: "Citation interrupted: kept as a draft",
@@ -166,11 +173,13 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
       .item{border-top:1px solid #e4e4e7;padding:8px 0}
       .meta{color:#52525b;font-size:12px;margin-bottom:4px;word-break:break-all}
       textarea{width:100%;min-height:56px;resize:vertical;border:1px solid #d4d4d8;border-radius:6px;padding:6px;color:#18181b;background:#fff}
+      textarea[data-pending]{border-color:#f59e0b;background:#fffbeb}
+      textarea[data-pending]::placeholder{color:#b45309;font-style:italic;opacity:1;animation:p 1.4s infinite}
       .orig{color:#71717a;font-size:12px;margin-top:4px}
       button{border:1px solid #d4d4d8;background:#f4f4f5;color:#18181b;border-radius:6px;padding:3px 8px;cursor:pointer}
       button:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
       .hint{color:#71717a;font-size:11px;margin-top:8px}
-      @media (prefers-reduced-motion:reduce){.pill[data-rec] .dot{animation:none}.toast{transition:none}}
+      @media (prefers-reduced-motion:reduce){.pill[data-rec] .dot,textarea[data-pending]::placeholder{animation:none}.toast{transition:none}}
     </style>
     <div class="pill" role="button" tabindex="-1" part="pill"><span class="dot"></span><span class="label"></span></div>
     <div class="toast" role="status" aria-live="polite"></div>
@@ -698,7 +707,9 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
       meta.className = "meta";
       const ta = el("textarea");
       ta.value = item.transcriptEdited ?? item.transcriptOriginal ?? "";
-      ta.placeholder = T.noText;
+      const pending = item.transcription === "pending" && !ta.value;
+      ta.placeholder = pending ? T.transcribing : T.noText;
+      ta.toggleAttribute("data-pending", pending);
       ta.setAttribute("aria-label", item.id);
       ta.addEventListener("change", () => post({ type: "panel-edit", id: item.id, text: ta.value }));
       const del = el("button", T.del);
@@ -788,4 +799,53 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => ensureUi(), { once: true });
   else ensureUi();
   post({ type: "hello" });
+}
+
+/**
+ * On a site the session does not cover yet: a small notice that says so and
+ * lets the user allow it (button or Alt+Shift+A). Nothing is captured here.
+ */
+function offSiteNotice(cfg: OverlayConfig, binding: (payload: string) => void, ATTR: string): void {
+  const g = globalThis as unknown as Record<string, unknown>;
+  if (g.__frontendCiteNotice) return;
+  g.__frontendCiteNotice = true;
+  const es = (cfg.lang ?? (navigator.language.toLowerCase().startsWith("es") ? "es" : "en")) === "es";
+  const host = location.host;
+  const text = es ? `Frontend Cite no cita en ${host}` : `Frontend Cite is off on ${host}`;
+  const action = es ? "Citar también acá (Alt+Shift+A)" : "Cite here too (Alt+Shift+A)";
+  const allow = () => {
+    if (!g.__frontendCiteLoaded) binding(JSON.stringify({ type: "allow-origin" }));
+  };
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!e.isTrusted || g.__frontendCiteLoaded || !e.altKey || !e.shiftKey || e.code !== "KeyA") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) allow();
+    },
+    true,
+  );
+  const mount = () => {
+    if (g.__frontendCiteLoaded || !document.documentElement) return;
+    const el = document.createElement("frontend-cite-overlay");
+    el.setAttribute(ATTR, "off-site");
+    el.style.cssText = "all:initial!important;position:fixed!important;left:12px!important;bottom:12px!important;z-index:2147483647!important;display:block!important;";
+    const root = el.attachShadow({ mode: "closed" });
+    root.innerHTML = `<style>
+      *{box-sizing:border-box;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+      .n{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 12px;border-radius:999px;background:rgba(24,24,27,.88);color:#fafafa;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+      button{border:0;border-radius:999px;padding:3px 10px;background:#f59e0b;color:#18181b;cursor:pointer}
+      button:focus-visible{outline:2px solid #fafafa;outline-offset:1px}
+    </style><div class="n" role="status"><span></span><button type="button"></button></div>`;
+    (root.querySelector("span") as HTMLElement).textContent = text;
+    const b = root.querySelector("button") as HTMLButtonElement;
+    b.textContent = action;
+    b.addEventListener("click", (e) => {
+      if (e.isTrusted) allow();
+    });
+    document.documentElement.appendChild(el);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
+  else mount();
 }

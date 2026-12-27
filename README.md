@@ -29,6 +29,9 @@ This opens a visible browser window and returns a session id. A background proce
 | **Esc** | Cancels the citation in progress and discards its material |
 | **Alt+R** | Notes panel: edit (the original transcript is kept), delete, Ctrl+Z to undo, Esc to close |
 | **Alt+P** | Pause or resume |
+| **Alt+Shift+A** | On a site the session does not cover yet (shown by a notice at the bottom left), allow citing there too |
+
+A session cites only on the site it started on (and any `--allow-origin`). On another site, such as a different subdomain, a notice says so and nothing is captured until you allow that site with its button or Alt+Shift+A; the page is not reloaded.
 
 Typing is protected. Inside inputs, text areas, editors and IME composition, Space and V behave normally. A quick tap of Space or V (under 250 ms) is given back to the page, so scrolling and activating a button still work. A keyboard user who moved focus with Tab or the arrow keys keeps Space for activating controls.
 

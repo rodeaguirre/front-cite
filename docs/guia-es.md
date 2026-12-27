@@ -43,6 +43,9 @@ npm install -g --ignore-scripts dist-pack/frontend-cite-0.1.0.tgz
 | **Esc** | Cancela la cita en curso |
 | **Alt + R** | Panel de notas: editar (se conserva el original), borrar, Ctrl + Z para deshacer |
 | **Alt + P** | Pausar o reanudar |
+| **Alt + Shift + A** | En un sitio que la sesión todavía no cubre (lo avisa un cartel abajo a la izquierda), habilita citar también ahí |
+
+Una sesión cita solo en el sitio donde arrancó. Si navegás a otro, por ejemplo otro subdominio, un cartel lo avisa y no se captura nada hasta que lo habilitás con su botón o Alt + Shift + A. La página no se recarga.
 
 Dentro de campos, editores y composición IME, Espacio y V escriben normalmente. Un toque corto de Espacio o V vuelve a la página, así que el scroll y la activación de botones siguen funcionando.
 

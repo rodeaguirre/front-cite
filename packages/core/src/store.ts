@@ -75,7 +75,7 @@ export class SessionStore {
     return this.info.sessionId;
   }
 
-  async update(patch: Partial<Pick<SessionInfo, "state" | "closedAt" | "browser">>): Promise<void> {
+  async update(patch: Partial<Pick<SessionInfo, "state" | "closedAt" | "browser" | "allowedOrigins">>): Promise<void> {
     await this.queue.run(async () => {
       this.info = { ...this.info, ...patch };
       await this.saveInfoUnlocked();

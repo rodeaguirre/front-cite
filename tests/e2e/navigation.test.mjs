@@ -27,11 +27,16 @@ test("SPA routes, reload and an external domain: one note per gesture, pause out
     await page.route("https://example.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<h1>external</h1>" }));
     await page.goto("https://example.com/");
     await waitFor(() => engine.status.outOfScope === true);
-    assert.equal(await page.locator("frontend-cite-overlay").count(), 0, "no overlay outside the allowed origins");
+    await page.waitForSelector('[data-frontend-cite-overlay="off-site"]');
+    assert.equal(await page.locator('frontend-cite-overlay:not([data-frontend-cite-overlay="off-site"])').count(), 0, "only the off-site notice outside the allowed origins");
     await page.mouse.move(100, 30);
     await hold(page, "Space", 400);
     await settled(engine);
     assert.equal((await store.listCitations()).length, 2);
+    // A page script cannot allow its own origin: it has no access to the binding or the notice.
+    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyA", altKey: true, shiftKey: true })));
+    await sleep(300);
+    assert.equal(engine.status.outOfScope, true);
 
     await page.goBack();
     await page.waitForSelector("h1");
@@ -144,6 +149,37 @@ test("a reviewed page cannot load the recorder origin that holds the microphone 
     assert.notEqual(result, "Frontend Cite · microphone");
     const resp = await s.page.goto("http://recorder.frontend-cite.localhost/").then((r) => r?.status() ?? 0, () => -1);
     assert.notEqual(resp, 200);
+  } finally {
+    await s.close();
+  }
+});
+
+test("the user can allow another site during the session without reloading", async () => {
+  const s = await startSession();
+  try {
+    const { page, engine, store } = s;
+    await page.route("https://other.example/**", (r) => r.fulfill({ contentType: "text/html", body: "<h1>other site</h1><input id=q>" }));
+    await page.goto("https://other.example/hola");
+    await page.waitForSelector('[data-frontend-cite-overlay="off-site"]');
+    await page.fill("#q", "kept");
+    await page.mouse.move(...(await center(page, "h1")));
+    await page.keyboard.press("Alt+Shift+A");
+    await waitFor(() => engine.status.outOfScope === false);
+    await waitFor(async () => (await page.locator('[data-frontend-cite-overlay="off-site"]').count()) === 0);
+    assert.equal(await page.inputValue("#q"), "kept", "the page was not reloaded");
+    await page.click("h1");
+    await page.mouse.move(...(await center(page, "h1")));
+    await hold(page, "Space", 400);
+    await settled(engine);
+    const all = await store.listCitations();
+    assert.equal(all.length, 1);
+    assert.equal(all[0].page.origin, "https://other.example");
+    assert.ok(store.session.allowedOrigins.includes("https://other.example"));
+    // Later navigations on that site get the full overlay too.
+    await page.goto("https://other.example/otra");
+    await page.waitForSelector("h1");
+    await waitFor(async () => (await page.locator("frontend-cite-overlay").count()) === 1);
+    assert.equal(await page.locator('[data-frontend-cite-overlay="off-site"]').count(), 0);
   } finally {
     await s.close();
   }
