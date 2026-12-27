@@ -1,5 +1,7 @@
 # Guía en español
 
+> **Probado solo en Windows** (Windows 11 con Edge). En macOS y Linux puede funcionar, pero todavía no se probó. Todavía no está publicado en npm: se instala desde una copia del repositorio.
+
 Frontend Cite sirve para **citar una parte de una interfaz mientras la usás**, como cuando seleccionás un fragmento de una conversación para responderle. Apuntás, mantenés una tecla, decís qué cambiarías y seguís navegando. La herramienta guarda qué estabas viendo cuando dijiste «esto».
 
 ## Qué no hace

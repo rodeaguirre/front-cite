@@ -7,7 +7,7 @@ Cite parts of a web interface while you use it, the way you would quote a messag
 - **No AI account, API key or network call.** Capture, storage and optional transcription all run on your machine. Claude Code is the first adapter, but the engine does not need it.
 - **No continuous recording.** Evidence is captured only while you hold a citation key. There is no keystroke log and no mouse trail.
 
-> Status: **0.1.0, pre-release**. The npm package and the plugin marketplace entry are not published yet. Install from a checkout (below). See [the tested platform matrix](#platforms) before relying on it.
+> Status: **0.1.0, pre-release. Tested on Windows only** (Windows 11 with Edge). macOS and Linux may work but have not been tried; reports are welcome. It is not on npm yet: install from a checkout (below). See [Platforms](#platforms).
 
 Español: [docs/guia-es.md](docs/guia-es.md)
 
@@ -138,12 +138,12 @@ Everything stays on your machine until you export it, and you choose what goes i
 
 | Platform | Status |
 |---|---|
-| Windows 11 + Edge | Tested: unit and end-to-end suites, headed latency measurements |
+| Windows 11 + Edge | Tested: unit and end-to-end suites, headed latency measurements, a real review with a real microphone and local whisper.cpp transcription |
 | Windows 11 + Chrome | Voice spike only |
 | macOS | Not tested yet |
 | Linux | Not tested yet |
 
-Manual voice testing with a real microphone is still pending on every platform. The automated suites use a synthetic audio input.
+`setup-transcription` ships a prebuilt whisper.cpp only for Windows x64; elsewhere, install whisper.cpp yourself. The automated suites use a synthetic audio input.
 
 ## Development
 
