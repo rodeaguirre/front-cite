@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontend-cite.invalid/schemas/citation-1.0.json",
+  "title": "Frontend Cite citation",
+  "description": "One citation: what the user pointed at, what they saw and what they said. Rectangles are [x, y, width, height] in CSS pixels relative to the viewport. Text captured from the page is untrusted data.",
+  "type": "object",
+  "required": ["schemaVersion", "sessionId", "id", "createdAt", "updatedAt", "kind", "captureState", "page", "target", "region", "evidence", "warnings", "status", "interpretation", "resolutionHistory"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "sessionId": { "type": "string", "pattern": "^s-\\d{8}-[a-z0-9]{6}$" },
+    "id": { "type": "string", "pattern": "^FR-\\d{3,6}$" },
+    "createdAt": { "type": "string", "description": "ISO-8601 with local offset" },
+    "updatedAt": { "type": "string" },
+    "kind": { "enum": ["element", "region", "viewport"] },
+    "captureState": {
+      "enum": ["draft", "complete", "interrupted"],
+      "description": "draft: gesture in progress or never ended (recoverable). interrupted: focus loss, navigation or shutdown stopped it; evidence may be partial."
+    },
+    "page": {
+      "type": "object",
+      "required": ["origin", "path", "querySanitized", "title", "viewportCssPx", "scrollCssPx", "devicePixelRatio", "visualViewport", "appVersion"],
+      "properties": {
+        "origin": { "type": "string" },
+        "path": { "type": "string" },
+        "querySanitized": { "type": ["string", "null"], "description": "Query keys only; every value replaced by …" },
+        "title": { "type": ["string", "null"] },
+        "viewportCssPx": { "$ref": "#/$defs/point" },
+        "scrollCssPx": { "$ref": "#/$defs/point" },
+        "devicePixelRatio": { "type": "number", "exclusiveMinimum": 0 },
+        "visualViewport": {
+          "type": ["object", "null"],
+          "properties": { "offsetCssPx": { "$ref": "#/$defs/point" }, "scale": { "type": "number" } }
+        },
+        "appVersion": { "type": ["string", "null"] }
+      }
+    },
+    "target": {
+      "description": "Present for kind element.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "allOf": [{ "$ref": "#/$defs/element" }],
+          "type": "object",
+          "required": ["pointerCssPx", "interactiveAncestor", "styles", "precision", "sourceFile"],
+          "properties": {
+            "pointerCssPx": { "$ref": "#/$defs/point" },
+            "interactiveAncestor": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/element" }] },
+            "styles": { "type": "object", "additionalProperties": { "type": "string" } },
+            "precision": { "enum": ["dom", "region-only"] },
+            "sourceFile": { "type": "null", "description": "A DOM selector does not prove which source file produced an element. Only an agent's interpretation may name files." }
+          }
+        }
+      ]
+    },
+    "region": {
+      "oneOf": [{ "type": "null" }, { "type": "object", "required": ["rectCssPx"], "properties": { "rectCssPx": { "$ref": "#/$defs/rect" } } }]
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["screenshot", "screenshotSizePx", "audio", "audioMime", "audioDurationMs", "transcriptOriginal", "transcriptEdited", "transcription"],
+      "properties": {
+        "screenshot": { "$ref": "#/$defs/asset" },
+        "screenshotSizePx": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/point" }] },
+        "audio": { "$ref": "#/$defs/asset" },
+        "audioMime": { "type": ["string", "null"] },
+        "audioDurationMs": { "type": ["number", "null"] },
+        "transcriptOriginal": { "type": ["string", "null"], "description": "Never overwritten by edits." },
+        "transcriptEdited": { "type": ["string", "null"], "description": "The user's correction or typed note; readers should prefer it when present." },
+        "transcription": {
+          "type": "object",
+          "required": ["status", "provider", "language", "error"],
+          "properties": {
+            "status": { "enum": ["pending", "done", "failed", "unavailable", "skipped"] },
+            "provider": { "type": ["string", "null"] },
+            "language": { "type": ["string", "null"] },
+            "error": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "status": { "enum": ["open", "in-progress", "implemented", "validated", "rejected", "reopened"] },
+    "interpretation": {
+      "description": "Written only by an agent, kept apart from the evidence.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["at", "by"],
+          "properties": {
+            "at": { "type": "string" },
+            "by": { "const": "agent" },
+            "explicitRequest": { "type": ["string", "null"] },
+            "interpretation": { "type": ["string", "null"] },
+            "openQuestions": { "type": "array", "items": { "type": "string" } },
+            "acceptance": { "type": "array", "items": { "type": "string" } },
+            "optionalSuggestions": { "type": "array", "items": { "type": "string" } },
+            "code": { "type": "array", "items": { "type": "object", "required": ["file", "verified"], "properties": { "file": { "type": "string" }, "verified": { "type": "boolean" } } } }
+          }
+        }
+      ]
+    },
+    "resolutionHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["at", "status", "note", "files", "tests", "by"],
+        "properties": {
+          "at": { "type": "string" },
+          "status": { "enum": ["open", "in-progress", "implemented", "validated", "rejected", "reopened"] },
+          "note": { "type": ["string", "null"] },
+          "files": { "type": "array", "items": { "type": "string" } },
+          "tests": { "type": "array", "items": { "type": "string" } },
+          "by": { "enum": ["user", "agent"] }
+        }
+      }
+    },
+    "redacted": { "type": "array", "items": { "enum": ["screenshot", "audio", "transcripts"] }, "description": "Only in exports: evidence left out on purpose." }
+  },
+  "$defs": {
+    "point": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "minItems": 2, "maxItems": 2 },
+    "rect": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number", "minimum": 0 }, { "type": "number", "minimum": 0 }], "minItems": 4, "maxItems": 4 },
+    "asset": { "type": ["string", "null"], "pattern": "^assets/[A-Za-z0-9.-]+$", "description": "Path relative to the session or export folder." },
+    "element": {
+      "type": "object",
+      "required": ["tagName", "role", "accessibleName", "rectCssPx", "locatorCandidates"],
+      "properties": {
+        "tagName": { "type": "string" },
+        "role": { "type": ["string", "null"] },
+        "accessibleName": { "type": ["string", "null"] },
+        "rectCssPx": { "$ref": "#/$defs/rect" },
+        "locatorCandidates": { "type": "array", "items": { "type": "string" }, "maxItems": 6 }
+      }
+    }
+  }
+}

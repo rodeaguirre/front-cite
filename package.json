@@ -18,7 +18,7 @@
   "scripts": {
     "build": "tsc -b packages/core packages/voice packages/browser-playwright packages/cli && tsc -p packages/overlay",
     "clean": "node scripts/clean.mjs",
-    "test": "npm run build && node --test \"tests/unit/**/*.test.mjs\"",
+    "test": "npm run build && npm run check:boundaries && node --test \"tests/unit/**/*.test.mjs\"",
     "test:e2e": "npm run build && node --test --test-concurrency=1 \"tests/e2e/**/*.test.mjs\"",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "demo": "node examples/demo-crm/server.mjs"

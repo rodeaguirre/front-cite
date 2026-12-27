@@ -125,6 +125,10 @@ test("export with selection is readable by an independent Python reader and carr
       if (e.code === "ENOENT") return { stdout: "SKIP" };
       throw e;
     });
+    if (stdout !== "SKIP") {
+      const v = await run(py, ["-I", "tests/fixtures/validate_schema.py", res.json]).then(() => 0, (e) => e.code);
+      assert.ok(v === 0 || v === 3, "export must validate against schemas/export.schema.json");
+    }
     if (stdout !== "SKIP") assert.match(stdout, /^FR-002\telement\thttp:\/\/localhost:\d+\/configuracion\t/);
   } finally {
     await s.close();

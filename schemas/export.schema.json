@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontend-cite.invalid/schemas/export-1.0.json",
+  "title": "Frontend Cite export (citations.json)",
+  "type": "object",
+  "required": ["schemaVersion", "exportedAt", "notice", "session", "citations"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "exportedAt": { "type": "string" },
+    "notice": { "type": "string" },
+    "session": {
+      "type": "object",
+      "required": ["sessionId", "createdAt", "closedAt", "state", "startUrl", "tool"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "closedAt": { "type": ["string", "null"] },
+        "state": { "enum": ["active", "closed", "crashed"] },
+        "startUrl": { "type": "string", "description": "Origin and path; query values removed." },
+        "tool": { "type": "object", "required": ["name", "version"] }
+      }
+    },
+    "citations": { "type": "array", "items": { "$ref": "citation.schema.json" } }
+  }
+}
