@@ -83,7 +83,9 @@ async function findFile(dir: string, names: string[]): Promise<string | null> {
 function extractZip(zip: string, dest: string): Promise<void> {
   // Windows 10+ ships bsdtar as tar.exe, which reads zip files. No shell is involved.
   return new Promise((resolve, reject) => {
-    const child = spawn("tar", ["-xf", zip, "-C", dest], { shell: false, windowsHide: true, stdio: "ignore" });
+    // Use Windows' own bsdtar by full path: a GNU tar earlier on PATH (Git for Windows) cannot read zip files.
+    const tar = process.platform === "win32" ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
+    const child = spawn(tar, ["-xf", zip, "-C", dest], { shell: false, windowsHide: true, stdio: "ignore" });
     child.on("error", reject);
     child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`could not extract ${zip} (tar exited ${code})`))));
   });
