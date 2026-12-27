@@ -23,11 +23,11 @@ This opens a visible browser window and returns a session id. A background proce
 |---|---|
 | Mouse alone | Browse, select text, drag, scroll: nothing changes |
 | Hold **Space** | Fixes the element under the pointer when pressed, records while held, saves on release |
-| Hold **V** and drag | Starts the voice note with V. The drag sets the corners. Releasing the mouse fixes the area; releasing V ends the note |
+| Hold **V** and drag | Starts the voice note with V. The drag sets the corners. Releasing the mouse fixes the area; releasing V ends the note. On a touchpad you can release V before dragging: the note stays open and the next drag marks the area |
 | Hold **Shift+Space** | Cites the whole visible view, including any open panel or modal |
 | **Ctrl+Shift+Space** | Cites the element under the pointer even while typing in a field |
 | **Esc** | Cancels the citation in progress and discards its material |
-| **Alt+R** | Notes panel: edit (the original transcript is kept), delete, Ctrl+Z to undo, Esc to close |
+| **Alt+R** | Notes panel: edit (the original transcript is kept), listen to the audio, go back to the cited place, delete, Ctrl+Z to undo, Esc to close |
 | **Alt+P** | Pause or resume |
 | **Alt+Shift+A** | On a site the session does not cover yet (shown by a notice at the bottom left), allow citing there too |
 

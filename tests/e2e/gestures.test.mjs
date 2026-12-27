@@ -108,6 +108,23 @@ test("V released before the mouse: the note closes when the mouse is released", 
   assert.deepEqual(c.region.rectCssPx, [200, 300, 300, 150]);
 });
 
+test("V released before any drag (touchpad users): the next drag marks the area", async () => {
+  const { page, engine, store } = s;
+  await page.mouse.move(250, 250);
+  await page.keyboard.down("v");
+  await sleep(400);
+  await page.keyboard.up("v");
+  await sleep(200);
+  await page.mouse.down();
+  await page.mouse.move(450, 400, { steps: 6 });
+  await page.mouse.up();
+  await settled(engine);
+  const c = (await store.listCitations()).at(-1);
+  assert.equal(c.kind, "region");
+  assert.equal(c.captureState, "complete", c.warnings.join());
+  assert.deepEqual(c.region.rectCssPx, [250, 250, 200, 150]);
+});
+
 test("Shift+Space cites the whole view including an open modal", async () => {
   const { page, engine, store } = s;
   await page.click("[data-testid=add-client]");

@@ -56,6 +56,7 @@ interface PanelItem {
   transcriptEdited: string | null;
   transcription: string;
   label: string | null;
+  hasAudio: boolean;
 }
 
 function frontendCiteOverlay(cfg: OverlayConfig): void {
@@ -81,6 +82,8 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         overlayTarget: "Apuntá a la página, no al panel", panel: "Notas", close: "Cerrar", del: "Borrar",
         undo: "Deshacer (Ctrl+Z)", empty: "Todavía no hay citas", original: "Original", noText: "Sin transcripción: escribí la nota acá",
         transcribing: "Transcribiendo… (podés escribir igual)",
+        dragNow: "Seguí hablando y arrastrá para marcar el área (Esc cancela)",
+        play: "▶ Escuchar", stop: "■ Detener", goto: "Ir al lugar", notFound: "No encontré el elemento: te muestro dónde estaba",
         mic: { ready: "mic listo", cold: "mic", denied: "mic denegado", unavailable: "sin mic" },
         hint: "Espacio: elemento · V+arrastrar: área · Shift+Espacio: vista · Alt+R: notas · Alt+P: pausa",
         interrupted: "Cita interrumpida: quedó como borrador",
@@ -93,6 +96,8 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         overlayTarget: "Point at the page, not the panel", panel: "Notes", close: "Close", del: "Delete",
         undo: "Undo (Ctrl+Z)", empty: "No citations yet", original: "Original", noText: "No transcript: type the note here",
         transcribing: "Transcribing… (you can type anyway)",
+        dragNow: "Keep talking and drag to mark the area (Esc cancels)",
+        play: "▶ Listen", stop: "■ Stop", goto: "Go there", notFound: "Element not found: showing where it was",
         mic: { ready: "mic ready", cold: "mic", denied: "mic denied", unavailable: "no mic" },
         hint: "Space: element · V+drag: area · Shift+Space: view · Alt+R: notes · Alt+P: pause",
         interrupted: "Citation interrupted: kept as a draft",
@@ -132,6 +137,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
   // Where the primary button went down, while it is held. Lets a drag that started before V count.
   let mouseDown: [number, number] | null = null;
   let panelOpen = false;
+  let playingId: string | null = null;
   let panelItems: PanelItem[] = [];
   const undoStack: string[] = [];
 
@@ -179,11 +185,13 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
       button{border:1px solid #d4d4d8;background:#f4f4f5;color:#18181b;border-radius:6px;padding:3px 8px;cursor:pointer}
       button:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
       .hint{color:#71717a;font-size:11px;margin-top:8px}
+      .row-actions{display:flex;gap:6px;margin-top:4px}
+      .flash{position:fixed;display:none;border:3px solid #f59e0b;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.18);transition:opacity .4s}
       @media (prefers-reduced-motion:reduce){.pill[data-rec] .dot,textarea[data-pending]::placeholder{animation:none}.toast{transition:none}}
     </style>
     <div class="pill" role="button" tabindex="-1" part="pill"><span class="dot"></span><span class="label"></span></div>
     <div class="toast" role="status" aria-live="polite"></div>
-    <div class="box"></div><div class="sel"></div>
+    <div class="box"></div><div class="sel"></div><div class="flash"></div>
     <div class="panel" role="dialog" aria-label="Frontend Cite" tabindex="-1"></div>`;
     const q = (s: string) => root.querySelector(s) as HTMLElement;
     ui = { root, pill: q(".pill"), toast: q(".toast"), box: q(".box"), sel: q(".sel"), panel: q(".panel") };
@@ -533,7 +541,12 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     if (paused) return;
 
     if (active) {
-      if (e.code === active.code) return own(e);
+      if (e.code === active.code) {
+        own(e);
+        // V again while waiting for a drag: close the note as it is.
+        if (!e.repeat && active.kind === "region" && active.keyReleased && !active.dragStart) finish("end");
+        return;
+      }
       if (e.code === "Escape") {
         own(e);
         cancel();
@@ -569,6 +582,13 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     if (!a.confirmed && held < cfg.holdMs && !a.dragStart) {
       if (a.explicit) cancel();
       else finish("tap");
+      return;
+    }
+    if (a.kind === "region" && !a.dragStart) {
+      // V released before dragging (a touchpad is often off while a key is held):
+      // keep listening and let the next drag mark the area. Esc cancels.
+      a.keyReleased = true;
+      toast(T.dragNow);
       return;
     }
     if (a.kind === "region" && a.dragStart && !a.rect) {
@@ -744,7 +764,17 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         o.className = "orig";
         row.append(o);
       }
-      row.append(del);
+      const buttons = el("div");
+      buttons.className = "row-actions";
+      if (item.hasAudio) {
+        const play = el("button", playingId === item.id ? T.stop : T.play);
+        play.addEventListener("click", () => post({ type: "panel-play", id: item.id }));
+        buttons.append(play);
+      }
+      const go = el("button", T.goto);
+      go.addEventListener("click", () => post({ type: "panel-goto", id: item.id }));
+      buttons.append(go, del);
+      row.append(buttons);
       p.append(row);
     }
     const hint = el("div", T.hint);
@@ -765,6 +795,44 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
       p.querySelector("textarea")?.focus();
       focusOnRender = false;
     } else if (focusInside || focusOnRender) p.focus();
+  }
+
+  /** Scrolls to where a citation was made and outlines it for a moment. */
+  function reveal(r: { kind: Kind; locators: string[]; rect: Rect | null; scroll: [number, number] }) {
+    togglePanel(false);
+    const u = ensureUi();
+    if (!u) return;
+    let found: Element | null = null;
+    if (r.kind === "element") {
+      for (const sel of r.locators) {
+        if (sel.startsWith("role=")) continue;
+        try {
+          const all = document.querySelectorAll(sel);
+          if (all.length === 1) {
+            found = all[0];
+            break;
+          }
+        } catch {
+          /* not a CSS selector */
+        }
+      }
+    }
+    let rect: Rect | null;
+    if (found) {
+      found.scrollIntoView({ block: "center", inline: "nearest" });
+      const b = found.getBoundingClientRect();
+      rect = [round(b.left), round(b.top), round(b.width), round(b.height)];
+    } else {
+      window.scrollTo(r.scroll[0], r.scroll[1]);
+      rect = r.kind === "viewport" ? [2, 2, window.innerWidth - 4, window.innerHeight - 4] : r.rect;
+      if (r.kind === "element") toast(T.notFound, "warn");
+    }
+    if (!rect) return;
+    const f = u.root.querySelector(".flash") as HTMLElement;
+    showBox(f, rect);
+    f.style.opacity = "1";
+    window.setTimeout(() => (f.style.opacity = "0"), 1800);
+    window.setTimeout(() => (f.style.display = "none"), 2300);
   }
 
   function undoDelete() {
@@ -790,6 +858,13 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         case "panel-data":
           panelItems = Array.isArray(msg.items) ? (msg.items as PanelItem[]) : [];
           renderPanel();
+          break;
+        case "audio-state":
+          playingId = typeof msg.id === "string" ? msg.id : null;
+          renderPanel();
+          break;
+        case "reveal":
+          reveal(msg as unknown as { kind: Kind; locators: string[]; rect: Rect | null; scroll: [number, number] });
           break;
         case "pass-next":
           passNext = { code: msg.code as Code, shift: msg.shift === true };

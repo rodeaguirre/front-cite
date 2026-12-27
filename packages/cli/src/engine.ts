@@ -1,4 +1,6 @@
+import type { ChildProcess } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { playWav } from "./player.js";
 import type { Page } from "playwright-core";
 import {
   cleanText, localIsoTimestamp, newCitation, sanitizeQuery, SerialQueue,
@@ -154,6 +156,10 @@ export class Engine {
         return this.deleteCitation(msg.id, page);
       case "panel-restore":
         return this.restoreCitation(msg.id, page);
+      case "panel-play":
+        return this.togglePlay(msg.id);
+      case "panel-goto":
+        return this.goTo(msg.id, page);
     }
   }
 
@@ -188,6 +194,8 @@ export class Engine {
     const citation = newCitation({ sessionId: this.store.sessionId, id, kind: msg.kind, page: info, target, region });
     if (!msg.pointerInside && msg.kind !== "viewport") citation.warnings.push("pointer-outside-page");
     if (target?.precision === "region-only") citation.warnings.push("opaque-target-region-only");
+    // The full address stays in memory only, so "go back" can restore its query; files keep keys only.
+    this.urls.set(id, page.url());
     const g: Gesture = { gid: msg.gid, id, kind: msg.kind, page, citation, ready: Promise.resolve(), recording: false, done: false, remeasure: null };
     this.gestures.set(msg.gid, g);
     this.citations.set(id, citation);
@@ -426,7 +434,62 @@ export class Engine {
         transcriptEdited: c.evidence.transcriptEdited,
         transcription: c.evidence.transcription.status,
         label: c.target?.interactiveAncestor?.accessibleName ?? c.target?.accessibleName ?? null,
+        hasAudio: !!c.evidence.audio,
       }));
+  }
+
+  /* ---------- listen and go back ---------- */
+  private player: { id: string; child: ChildProcess } | null = null;
+  private readonly urls = new Map<string, string>();
+
+  private async togglePlay(id: string) {
+    const current = this.player;
+    if (current) {
+      this.player = null;
+      current.child.kill();
+      if (current.id === id) return this.browser?.broadcast({ type: "audio-state", id: null });
+    }
+    const c = this.citations.get(id);
+    if (!c?.evidence.audio) return;
+    const child = playWav(this.store.assetPath(c.evidence.audio));
+    if (!child) return;
+    this.player = { id, child };
+    child.on("exit", () => {
+      if (this.player?.child !== child) return;
+      this.player = null;
+      void this.browser?.broadcast({ type: "audio-state", id: null });
+    });
+    child.on("error", () => child.emit("exit"));
+    await this.browser?.broadcast({ type: "audio-state", id });
+  }
+
+  /** Takes the page back to where a citation was made and points at it. */
+  private async goTo(id: string, page: Page) {
+    const c = this.citations.get(id);
+    if (!c) return;
+    const target = this.urls.get(id) ?? `${c.page.origin}${c.page.path}`;
+    let here = "";
+    try {
+      const u = new URL(page.url());
+      here = `${u.origin}${u.pathname}`;
+    } catch {
+      /* not a URL */
+    }
+    if (here !== `${c.page.origin}${c.page.path}` || (this.urls.has(id) && page.url() !== target)) {
+      try {
+        await page.goto(target, { waitUntil: "load", timeout: 20_000 });
+      } catch {
+        return;
+      }
+    }
+    const t = c.target?.interactiveAncestor ?? c.target ?? null;
+    await this.browser?.send(page, {
+      type: "reveal",
+      kind: c.kind,
+      locators: t?.locatorCandidates ?? [],
+      rect: c.region?.rectCssPx ?? t?.rectCssPx ?? null,
+      scroll: c.page.scrollCssPx,
+    });
   }
 
   private async sendPanel(page: Page) {
@@ -505,6 +568,7 @@ export class Engine {
     if (!this.closed) {
       for (const g of [...this.gestures.values()]) await this.track(this.interrupt(g.gid, "session-finished"));
       this.closed = true;
+      this.player?.child.kill();
       await Promise.allSettled([...this.finalizing]);
       const deadline = Date.now() + waitMs;
       while (this.pendingTranscriptions > 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));

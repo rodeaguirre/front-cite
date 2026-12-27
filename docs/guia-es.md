@@ -37,11 +37,11 @@ npm install -g --ignore-scripts dist-pack/frontend-cite-0.1.0.tgz
 |---|---|
 | Mouse solo | Navegar, seleccionar, arrastrar y hacer scroll como siempre |
 | Mantener **Espacio** | Fija el elemento bajo el puntero al presionar, graba mientras lo mantenés y guarda al soltar |
-| Mantener **V** y arrastrar | La voz empieza con V. Soltar el mouse fija el área; soltar V cierra la nota |
+| Mantener **V** y arrastrar | La voz empieza con V. Soltar el mouse fija el área; soltar V cierra la nota. Con touchpad podés soltar V antes de arrastrar: la nota sigue abierta y el próximo arrastre marca el área |
 | Mantener **Shift + Espacio** | Cita la vista completa, incluidos menús o modales abiertos |
 | **Ctrl + Shift + Espacio** | Cita el elemento bajo el puntero aunque estés escribiendo en un campo |
 | **Esc** | Cancela la cita en curso |
-| **Alt + R** | Panel de notas: editar (se conserva el original), borrar, Ctrl + Z para deshacer |
+| **Alt + R** | Panel de notas: editar (se conserva el original), escuchar el audio, ir al lugar citado, borrar, Ctrl + Z para deshacer |
 | **Alt + P** | Pausar o reanudar |
 | **Alt + Shift + A** | En un sitio que la sesión todavía no cubre (lo avisa un cartel abajo a la izquierda), habilita citar también ahí |
 

@@ -122,6 +122,9 @@ test("panel: Alt+R opens it, edits keep the original, delete and Ctrl+Z restore"
     await page.keyboard.press("Tab");
     await waitFor(async () => (await store.readCitation(c.id)).evidence.transcriptEdited === "Texto corregido");
     assert.equal((await store.readCitation(c.id)).evidence.transcriptOriginal, "texto de prueba");
+    // The Tab above left the box and landed on ▶ Listen.
+    await page.keyboard.press("Tab"); // Go there
+    await page.keyboard.press("Tab"); // Delete
     await page.keyboard.press("Enter");
     await waitFor(async () => (await store.listCitations()).length === 0);
     await page.keyboard.press("Control+z");
@@ -229,6 +232,43 @@ test("panel: an open panel shows a transcript as soon as it is ready, without lo
     const [first] = await store.listCitations();
     await waitFor(async () => (await store.readCitation(first.id)).evidence.transcriptEdited === "mi nota");
     assert.equal((await store.readCitation(first.id)).evidence.transcriptOriginal, "llegó la transcripción");
+  } finally {
+    await s.close();
+  }
+});
+
+test("panel: Go there returns to the page and outlines the cited element", async () => {
+  const s = await startSession();
+  try {
+    const { page, engine, origin } = s;
+    await page.goto(`${origin}/clientes?pagina=2`);
+    await page.waitForSelector("th");
+    await page.mouse.move(...(await center(page, "th")));
+    await hold(page, "Space", 500);
+    await settled(engine);
+    await page.goto(`${origin}/configuracion`);
+    await page.waitForSelector("h1");
+    await page.keyboard.press("Alt+r");
+    await waitFor(() => page.evaluate(() => document.activeElement?.tagName === "FRONTEND-CITE-OVERLAY"));
+    await page.keyboard.press("Tab"); // ▶ Listen
+    await page.keyboard.press("Tab"); // Go there
+    await page.keyboard.press("Enter");
+    await waitFor(() => page.url() === `${origin}/clientes?pagina=2`, 15000);
+    await waitFor(async () => {
+      const cdp = await page.context().newCDPSession(page);
+      const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
+      let flash = null;
+      const walk = (n) => {
+        if (n.attributes && n.attributes.includes("flash")) flash = n;
+        for (const c of [...(n.children ?? []), ...(n.shadowRoots ?? [])]) walk(c);
+      };
+      walk(root);
+      if (!flash) return false;
+      const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: flash.backendNodeId });
+      const { result } = await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: "function(){return this.style.display}", returnByValue: true });
+      await cdp.detach();
+      return result.value === "block";
+    });
   } finally {
     await s.close();
   }

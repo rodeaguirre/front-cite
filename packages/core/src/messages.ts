@@ -32,6 +32,8 @@ export type OverlayMessage =
   | { type: "interrupt"; gid: string; reason: "focus-lost" | "navigation" | "hidden" }
   | { type: "pause"; paused: boolean }
   | { type: "allow-origin" }
+  | { type: "panel-play"; id: string }
+  | { type: "panel-goto"; id: string }
   | { type: "panel-list" }
   | { type: "panel-edit"; id: string; text: string }
   | { type: "panel-delete"; id: string }
@@ -43,7 +45,9 @@ export type EngineMessage =
   | { type: "toast"; text: string; level: "info" | "warn" | "error" }
   | { type: "panel-data"; items: PanelItem[] }
   | { type: "pass-next"; code: "Space" | "KeyV"; shift: boolean }
-  | { type: "remeasure"; gid: string };
+  | { type: "remeasure"; gid: string }
+  | { type: "reveal"; kind: CitationKind; locators: string[]; rect: RectCss | null; scroll: PointCss }
+  | { type: "audio-state"; id: string | null };
 
 export interface PanelItem {
   id: string;
@@ -54,6 +58,7 @@ export interface PanelItem {
   transcriptEdited: string | null;
   transcription: string;
   label: string | null;
+  hasAudio: boolean;
 }
 
 export const MAX_MESSAGE_BYTES = 64 * 1024;
@@ -184,6 +189,8 @@ export function parseOverlayMessage(raw: string): OverlayMessage | null {
       if (typeof o.id !== "string" || !ID.test(o.id) || typeof o.text !== "string" || o.text.length > 8000) return null;
       return { type: "panel-edit", id: o.id, text: o.text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "") };
     }
+    case "panel-play":
+    case "panel-goto":
     case "panel-delete":
     case "panel-restore":
       return typeof o.id === "string" && ID.test(o.id) ? { type: o.type, id: o.id } : null;
