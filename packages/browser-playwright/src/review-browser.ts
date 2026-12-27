@@ -101,6 +101,21 @@ export class ReviewBrowser {
   }
 
   private async init() {
+    // The recorder origin, which holds the microphone permission, is served only to the
+    // tool's own recorder page. A reviewed page that navigates or frames it gets nothing.
+    await this.context.route(`${RECORDER_ORIGIN}/**`, (route) => {
+      const req = route.request();
+      let fromRecorder = false;
+      try {
+        fromRecorder = req.frame().page() === this.recorderPage && req.isNavigationRequest() && req.frame().parentFrame() === null;
+      } catch {
+        /* service worker or detached frame */
+      }
+      if (fromRecorder && req.url() === RECORDER_URL) {
+        return route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: recorderHtml() });
+      }
+      return route.abort("blockedbyclient");
+    });
     await this.context.grantPermissions(["microphone"], { origin: RECORDER_ORIGIN });
     this.context.on("page", (page) => void this.attach(page));
     this.context.on("close", () => {
@@ -231,12 +246,8 @@ export class ReviewBrowser {
       this.creatingRecorder = false;
     }
     this.recorderPage = page;
-    // The recorder origin is served from memory; it can reach nothing else.
-    await page.route("**/*", (route) => {
-      const url = route.request().url();
-      if (url === RECORDER_URL) return route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: recorderHtml() });
-      return route.abort();
-    });
+    // The recorder page is served from memory (see init) and can reach nothing else.
+    await page.route("**/*", (route) => (route.request().url().startsWith(RECORDER_ORIGIN) ? route.fallback() : route.abort()));
     await page.goto(RECORDER_URL);
     return page;
   }

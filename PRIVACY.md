@@ -16,7 +16,7 @@ Not captured: continuous screen recording, keystrokes, mouse movement history, c
 
 ## Where it is stored
 
-In your data folder (see the README), under `sessions/<session-id>/`. Never inside your project. Browser profiles live in `profiles/` only if you use `--profile`; otherwise a temporary profile is discarded when the session ends. Models go in `models/` only if you put one there.
+In your data folder (see the README), under `sessions/<session-id>/`. Never inside your project. Browser profiles live in `profiles/` only if you use `--profile`; otherwise a temporary profile is discarded when the session ends. Models go in `models/` only if you put one there. Each session also keeps a local `daemon.log` for diagnostics; it can contain page URLs and error messages, is never exported and is deleted with the session.
 
 ## Microphone
 

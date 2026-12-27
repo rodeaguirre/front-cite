@@ -16,10 +16,11 @@ Necesitás Node.js 22 o posterior y Edge o Chrome. En Windows 11, Edge ya viene 
 ```
 npm ci
 npm run build
-npm link --workspace packages/cli
-frontend-cite doctor
-frontend-cite review --url http://localhost:3000
+npx frontend-cite doctor
+npx frontend-cite review --url http://localhost:3000
 ```
+
+Dentro del repositorio, ejecutá la CLI con `npx frontend-cite …`. La instalación global (`npm install -g frontend-cite`) va a estar disponible cuando se publique el paquete.
 
 `review` abre el navegador y devuelve un identificador de sesión. La sesión sigue activa aunque el comando termine. Si la aplicación pide iniciar sesión, iniciala vos en esa ventana. Para conservar ese login entre sesiones usá `--profile <nombre>`.
 

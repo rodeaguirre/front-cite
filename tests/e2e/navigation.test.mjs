@@ -128,3 +128,23 @@ test("panel: Alt+R opens it, edits keep the original, delete and Ctrl+Z restore"
     await s.close();
   }
 });
+
+test("a reviewed page cannot load the recorder origin that holds the microphone permission", async () => {
+  const s = await startSession();
+  try {
+    const result = await s.page.evaluate(async () => {
+      const f = document.createElement("iframe");
+      f.src = "http://recorder.frontend-cite.localhost/";
+      document.body.append(f);
+      await new Promise((r) => setTimeout(r, 800));
+      let readable = "blocked";
+      try { readable = f.contentDocument?.title ?? "blocked"; } catch { readable = "cross-origin"; }
+      return readable;
+    });
+    assert.notEqual(result, "Frontend Cite · microphone");
+    const resp = await s.page.goto("http://recorder.frontend-cite.localhost/").then((r) => r?.status() ?? 0, () => -1);
+    assert.notEqual(resp, 200);
+  } finally {
+    await s.close();
+  }
+});

@@ -52,13 +52,14 @@ git clone <this repository>
 cd frontend-cite
 npm ci
 npm run build
-npm link --workspace packages/cli
-frontend-cite doctor
+npx frontend-cite doctor
 ```
+
+Inside the checkout, run the CLI as `npx frontend-cite …`. Running it from any folder (`npm install -g frontend-cite`) will work once the package is published.
 
 `npm ci` installs three packages: TypeScript and Node type definitions for the build, and `playwright-core`, which does not bundle a browser. Install scripts are disabled in [`.npmrc`](.npmrc).
 
-`frontend-cite doctor` checks Node, the browser, the data folder, and the optional transcription setup. `frontend-cite doctor --mic` opens a short recording test.
+`doctor` checks Node, the browser, the data folder, and the optional transcription setup. `frontend-cite doctor --mic` opens a short recording test.
 
 ### Optional: local transcription
 
@@ -78,7 +79,7 @@ The plugin in [`integrations/claude-code`](integrations/claude-code) runs the sa
 
 Then say "open a frontend review" or use `/frontend-cite:review http://localhost:3000`. When you are done, `/frontend-cite:triage` finishes the session. Claude groups the citations by screen and component, asks only about ambiguities that change the implementation, and proposes one card per group. Changes are made only after you approve them. Each one is traced back to its FR id with `frontend-cite resolve`. Only you can mark a citation as validated.
 
-The plugin does not bundle or download the engine. It looks for a compatible `frontend-cite` (0.1.x) and tells you how to install it if none is found.
+The plugin does not bundle or download the engine. It looks for a compatible `frontend-cite` (0.1.x) in the global npm install, or at the path in `FRONTEND_CITE_BIN`. Until the package is published, point that variable at `packages/cli/bin/frontend-cite.js` in your checkout. If no compatible CLI is found, it tells you how to get one.
 
 ## Commands
 
@@ -142,11 +143,7 @@ Architecture: [docs/architecture.md](docs/architecture.md). Evidence contract: [
 
 ## Uninstall
 
-```
-npm unlink -g frontend-cite
-```
-
-Then delete the data folder above, which holds sessions, profiles and models. In Claude Code: `/plugin uninstall frontend-cite@frontend-cite`.
+Delete the checkout, then delete the data folder above, which holds sessions, profiles and models. In Claude Code: `/plugin uninstall frontend-cite@frontend-cite`.
 
 ## License
 

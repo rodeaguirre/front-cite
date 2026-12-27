@@ -31,7 +31,7 @@ if (!entry || !existsSync(entry)) {
     [
       "The frontend-cite CLI is not installed.",
       "Install it once (it uses the Edge or Chrome already on this computer; no browser download):",
-      "  npm install -g frontend-cite@0.1",
+      "  npm install -g frontend-cite@0.1   (once the package is published)",
       "Or set FRONTEND_CITE_BIN to the path of frontend-cite/bin/frontend-cite.js from a local checkout.",
       "Then check the setup with: frontend-cite doctor",
     ].join("\n"),
