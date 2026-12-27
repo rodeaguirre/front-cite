@@ -71,7 +71,14 @@ Once the package is published to npm, `npm install -g frontend-cite` will do the
 
 ### Optional: local transcription
 
-Without transcription, every citation keeps its screenshot and audio, and you can type the note in the panel (Alt+R) or with `frontend-cite edit`. To transcribe locally:
+Without transcription, every citation keeps its screenshot and audio, and you can type the note in the panel (Alt+R) or with `frontend-cite edit`. On Windows x64, one command installs it:
+
+```
+frontend-cite setup-transcription        # shows what it would download (~157 MB) and stops
+frontend-cite setup-transcription --yes  # downloads, checks SHA-256, configures
+```
+
+It fetches a pinned whisper.cpp CPU build (~9 MB) and the multilingual base model (~148 MB), both MIT-licensed, into the data folder. Then `frontend-cite transcribe <session>` transcribes earlier sessions. On other platforms, or to do it by hand:
 
 1. Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and put `whisper-cli` on your PATH, or set `transcription.bin` in the config file.
 2. Download a multilingual ggml model, for example `ggml-base.bin` (about 148 MB, Spanish and English), and save it as `<data folder>/models/ggml-base.bin`, or set `transcription.model`. `doctor` prints the exact path and the current download location. Nothing is downloaded automatically.

@@ -70,7 +70,7 @@ export async function runDoctor(home = dataHome()): Promise<Check[]> {
       name: "whisper.cpp",
       ok: !!bin,
       detail: bin ? bin : "whisper-cli not found",
-      fix: bin ? undefined : "Optional. Install whisper.cpp (https://github.com/ggml-org/whisper.cpp) and put whisper-cli on PATH, or set transcription.bin. Without it, citations keep their audio and you can type the note.",
+      fix: bin ? undefined : "Optional. Run `frontend-cite setup-transcription` (asks before downloading), or install whisper.cpp yourself and set transcription.bin. Without it, citations keep their audio and you can type the note.",
     });
     const model = config.transcription.model ?? defaultModelPath(home);
     let size = 0;
@@ -86,7 +86,7 @@ export async function runDoctor(home = dataHome()): Promise<Check[]> {
       detail: size ? `${model} (${Math.round(size / 1e6)} MB)` : `not found at ${model}`,
       fix: size
         ? undefined
-        : `Optional. Download ${MODEL_INFO.file} (~${MODEL_INFO.sizeMb} MB, ${MODEL_INFO.purpose}) from ${MODEL_INFO.url} and save it as ${model}. Nothing is downloaded automatically.`,
+        : `Optional. Run \`frontend-cite setup-transcription\`, or download ${MODEL_INFO.file} (~${MODEL_INFO.sizeMb} MB, ${MODEL_INFO.purpose}) from ${MODEL_INFO.url} and save it as ${model}. Nothing is downloaded automatically.`,
     });
   }
   checks.push({ name: "microphone", ok: true, detail: "not tested; run `frontend-cite doctor --mic` to open a short recording test" });

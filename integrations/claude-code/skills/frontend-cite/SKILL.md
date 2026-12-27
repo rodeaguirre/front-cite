@@ -17,6 +17,7 @@ If it exits with 127 or 126, show the user its message and stop. Do not install 
 
 ## 1. Open a review
 
+0. **Check transcription first.** Run `doctor --json`. If the `whisper.cpp` or `model` check is not ok, run `setup-transcription --json` (without `--yes`: it downloads nothing and returns the planned downloads). Tell the user that without it their voice is recorded but not turned into text, and list each download with its size, source and license, plus the total. Ask for an explicit yes. Only after a clear yes run `setup-transcription --yes --json`. If they decline, continue: they can type notes with Alt+R, and run `transcribe <session>` later.
 1. Use the URL the user gave. Without one, run `review --json` with no `--url`: it probes common local ports.
    - `reason: "several-servers"` → ask which candidate to open.
    - `reason: "no-server"` → tell the user to start their app. If `knownDevCommand` is set, show it and ask before running it; follow the user's permission settings.
@@ -31,7 +32,7 @@ If it exits with 127 or 126, show the user its message and stop. Do not install 
 
 ## 2. When the user is done
 
-1. `finish <sessionId> --json`. Report incomplete drafts and pending transcriptions if any.
+1. `finish <sessionId> --json`. Report incomplete drafts and pending transcriptions if any. If citations have `transcription: "unavailable"` and the user has since installed transcription, run `transcribe <sessionId> --json`.
 2. `show <sessionId> --json` gives the index. Read only what you need from it.
 3. Open evidence only when it changes your understanding: `show <sessionId> <FR-id> --json` for one citation, and the screenshot file (`sessionDir` + `evidence.screenshot`) with the Read tool. Do not open audio.
 4. Prefer `transcriptEdited` over `transcriptOriginal`. A citation with no transcript may still carry a typed note or only a screenshot; say so instead of guessing.

@@ -66,7 +66,14 @@ frontend-cite edit <sesión> FR-003 --text "Este botón debería ser rojo"
 
 ## Transcripción local (opcional)
 
-Instalá [whisper.cpp](https://github.com/ggml-org/whisper.cpp) y descargá un modelo multilingüe, por ejemplo `ggml-base.bin` (unos 148 MB). `frontend-cite doctor` te indica la ruta exacta donde guardarlo. La herramienta nunca descarga nada sola.
+En Windows x64:
+
+```
+frontend-cite setup-transcription        # muestra qué descargaría (~157 MB) y se detiene
+frontend-cite setup-transcription --yes  # descarga, verifica SHA-256 y configura
+```
+
+Instala whisper.cpp (~9 MB) y el modelo multilingüe base (~148 MB), ambos con licencia MIT, en tu carpeta de datos. Para transcribir una sesión anterior: `frontend-cite transcribe <sesión>`. En otras plataformas instalá [whisper.cpp](https://github.com/ggml-org/whisper.cpp) a mano; `frontend-cite doctor` te indica la ruta del modelo. La herramienta nunca descarga nada sin tu confirmación.
 
 ## Con Claude Code
 

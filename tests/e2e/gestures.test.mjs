@@ -74,6 +74,40 @@ test("hold V and drag selects a region; mouse released before V", async () => {
   assert.equal(await page.evaluate(() => getSelection().toString()), "", "dragging must not select page text");
 });
 
+test("a drag already in progress when V is pressed still selects the region", async () => {
+  const { page, engine, store } = s;
+  await page.mouse.move(300, 200);
+  await page.mouse.down();
+  await page.mouse.move(320, 220, { steps: 2 });
+  await page.keyboard.down("v");
+  await page.mouse.move(600, 420, { steps: 6 });
+  await page.mouse.up();
+  await sleep(300);
+  await page.keyboard.up("v");
+  await settled(engine);
+  const c = (await store.listCitations()).at(-1);
+  assert.equal(c.kind, "region");
+  assert.equal(c.captureState, "complete", c.warnings.join());
+  assert.deepEqual(c.region.rectCssPx, [300, 200, 300, 220]);
+});
+
+test("V released before the mouse: the note closes when the mouse is released", async () => {
+  const { page, engine, store } = s;
+  await page.mouse.move(200, 300);
+  await page.keyboard.down("v");
+  await sleep(100);
+  await page.mouse.down();
+  await page.mouse.move(500, 450, { steps: 6 });
+  await page.keyboard.up("v");
+  await sleep(200);
+  await page.mouse.up();
+  await settled(engine);
+  const c = (await store.listCitations()).at(-1);
+  assert.equal(c.kind, "region");
+  assert.equal(c.captureState, "complete", c.warnings.join());
+  assert.deepEqual(c.region.rectCssPx, [200, 300, 300, 150]);
+});
+
 test("Shift+Space cites the whole view including an open modal", async () => {
   const { page, engine, store } = s;
   await page.click("[data-testid=add-client]");

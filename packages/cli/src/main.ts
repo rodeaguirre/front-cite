@@ -15,6 +15,7 @@ import { loadConfig } from "./config.js";
 import { runDaemon, transcriberFor, type LaunchSpec } from "./daemon.js";
 import { detectServers, knownDevCommand } from "./detect.js";
 import { MODEL_INFO, runDoctor } from "./doctor.js";
+import { setupTranscription, transcriptionPlan } from "./setup-transcription.js";
 import { callDaemon, launchFile, logFile, openSession, readRuntime, type LiveSession } from "./runtime.js";
 
 const HELP = `frontend-cite ${TOOL_VERSION}
@@ -33,6 +34,7 @@ Usage
   frontend-cite interpret <session> <FR-id> --file <interpretation.json>
   frontend-cite delete <session> --yes            remove a session and all its files
   frontend-cite doctor [--mic]                    check runtime, browser, microphone and model
+  frontend-cite setup-transcription [--yes]       download and verify whisper.cpp + base model (asks first)
 
 Review options
   --url <url>             page to open (http or https). Without it, local dev servers are detected.
@@ -98,6 +100,7 @@ export async function main(argv: string[]): Promise<number> {
     return runDaemon(rest[0]);
   }
   if (cmd === "doctor") return doctor(rest.includes("--mic"), out(rest.includes("--json")));
+  if (cmd === "setup-transcription") return setupCmd(rest.includes("--yes"), out(rest.includes("--json")));
   const { values, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
@@ -261,13 +264,17 @@ async function review(v: Values, o: Out): Promise<number> {
     }
     await new Promise((r) => setTimeout(r, 150));
   }
+  const transcription = await transcriberFor(config.transcription).available();
   o.print(
     [
       `Session ${store.sessionId} is open on ${allowed.join(", ")}.`,
+      transcription.ok
+        ? null
+        : `Note: speech will be recorded but not transcribed (${transcription.reason}). Run \`frontend-cite setup-transcription\` to install a local transcriber, then \`frontend-cite transcribe ${store.sessionId}\` after finishing.`,
       "Hold Space over an element and speak; hold V and drag for an area; Shift+Space for the whole view; Alt+R for notes.",
       `When you are done: frontend-cite finish ${store.sessionId}`,
-    ].join("\n"),
-    { ok: true, sessionId: store.sessionId, allowedOrigins: allowed, micMode: mic, dataDir: store.dir },
+    ].filter(Boolean).join("\n"),
+    { ok: true, sessionId: store.sessionId, allowedOrigins: allowed, micMode: mic, dataDir: store.dir, transcription: { available: transcription.ok, reason: transcription.reason } },
   );
   return 0;
 }
@@ -572,4 +579,29 @@ async function testMicrophone() {
   } finally {
     await rb?.close();
   }
+}
+
+/* ---------------- setup-transcription ---------------- */
+
+async function setupCmd(yes: boolean, o: Out): Promise<number> {
+  const plan = transcriptionPlan();
+  const items = [plan.binary, plan.model].filter((d): d is NonNullable<typeof d> => !!d);
+  if (!yes) {
+    o.print(
+      [
+        "Local transcription needs these downloads (verified by SHA-256, stored in your data folder):",
+        ...items.map((d) => `  - ${d.what}: ~${Math.round(d.sizeBytes / 1e6)} MB, ${d.license}, from ${d.url}`),
+        `Total: ~${plan.totalMb} MB.`,
+        plan.manual,
+        "Nothing was downloaded. Re-run with --yes to proceed.",
+      ].filter(Boolean).join("\n"),
+      { ok: false, reason: "confirmation-required", downloads: items, totalMb: plan.totalMb, manual: plan.manual },
+    );
+    return 2;
+  }
+  const result = await setupTranscription(dataHome(), (line) => {
+    if (!o.json) process.stdout.write(`${line}\n`);
+  });
+  o.print(`Local transcription ready.${result.bin ? ` whisper.cpp: ${result.bin}.` : ""} Model: ${result.model}.`, { ok: true, ...result });
+  return 0;
 }

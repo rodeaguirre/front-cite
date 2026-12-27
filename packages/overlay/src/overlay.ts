@@ -78,6 +78,8 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         mic: { ready: "mic listo", cold: "mic", denied: "mic denegado", unavailable: "sin mic" },
         hint: "Espacio: elemento · V+arrastrar: área · Shift+Espacio: vista · Alt+R: notas · Alt+P: pausa",
         interrupted: "Cita interrumpida: quedó como borrador",
+        tstatus: { pending: "transcribiendo…", done: "", failed: "falló la transcripción", unavailable: "audio guardado · sin transcriptor local", skipped: "audio en silencio" },
+        cstate: { complete: "", draft: "borrador", interrupted: "interrumpida" },
       }
     : {
         recording: "Recording", paused: "Paused", saved: "saved", cancelled: "Citation cancelled",
@@ -87,6 +89,8 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         mic: { ready: "mic ready", cold: "mic", denied: "mic denied", unavailable: "no mic" },
         hint: "Space: element · V+drag: area · Shift+Space: view · Alt+R: notes · Alt+P: pause",
         interrupted: "Citation interrupted: kept as a draft",
+        tstatus: { pending: "transcribing…", done: "", failed: "transcription failed", unavailable: "audio saved · no local transcriber", skipped: "silent audio" },
+        cstate: { complete: "", draft: "draft", interrupted: "interrupted" },
       };
 
   const post = (msg: Record<string, unknown>) => {
@@ -115,8 +119,11 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
   let recording = false;
   let active: Gesture | null = null;
   let passNext: { code: Code; shift: boolean } | null = null;
-  let suppressClickUntil = 0;
+  // The click the browser synthesises right after a region drag ends; cleared by the next press.
+  let suppressNextClick = false;
   let modality: "keyboard" | "pointer" = "pointer";
+  // Where the primary button went down, while it is held. Lets a drag that started before V count.
+  let mouseDown: [number, number] | null = null;
   let panelOpen = false;
   let panelItems: PanelItem[] = [];
   const undoStack: string[] = [];
@@ -423,6 +430,12 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
       if (u && kind === "element") showBox(u.box, active.focusRect);
       if (u && kind === "viewport") showBox(u.box, [2, 2, window.innerWidth - 4, window.innerHeight - 4]);
     };
+    if (kind === "region" && mouseDown) {
+      active.dragStart = mouseDown;
+      getSelection()?.removeAllRanges();
+      confirm();
+      return true;
+    }
     if (explicit) confirm();
     else active.timer = window.setTimeout(confirm, cfg.holdMs);
     return true;
@@ -547,8 +560,11 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
       return;
     }
     if (a.kind === "region" && a.dragStart && !a.rect) {
-      a.keyReleased = true; // the mouse is still down: close the note on mouseup
-      return;
+      if (mouseDown) {
+        a.keyReleased = true; // the mouse is still down: close the note on mouseup
+        return;
+      }
+      fixRegion(pointer.x, pointer.y); // the release was missed: use the last pointer position
     }
     finish("end");
   }
@@ -575,6 +591,10 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
 
   function onPointerDown(e: MouseEvent) {
     if (e.isTrusted) modality = "pointer";
+    if (e.isTrusted && e.type === "pointerdown" && e.button === 0) {
+      mouseDown = [e.clientX, e.clientY];
+      if (!active) suppressNextClick = false;
+    }
     if (!e.isTrusted || !active || active.kind !== "region") return;
     if (host && e.composedPath().includes(host)) return;
     swallow(e);
@@ -587,28 +607,39 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
   }
 
   function onPointerUp(e: MouseEvent) {
+    if (e.isTrusted && (e.type === "pointerup" || e.type === "pointercancel")) mouseDown = null;
     if (!e.isTrusted || !active || active.kind !== "region" || !active.dragStart) return;
     swallow(e);
-    if (e.type !== "pointerup" || active.rect) return;
-    const r = normRect(active.dragStart[0], active.dragStart[1], e.clientX, e.clientY);
-    suppressClickUntil = performance.now() + 400;
+    if (e.type === "mouseup" || active.rect) return;
+    // pointercancel (e.g. a native drag took over) carries no useful position: use the last move.
+    const done = e.type === "pointercancel" ? fixRegion(pointer.x, pointer.y) : fixRegion(e.clientX, e.clientY);
+    if (done && active?.keyReleased) finish("end");
+  }
+
+  /** Fixes the dragged area. Returns false when it is too small to be a selection. */
+  function fixRegion(x: number, y: number): boolean {
+    const a = active;
+    if (!a || !a.dragStart) return false;
+    const r = normRect(a.dragStart[0], a.dragStart[1], x, y);
+    suppressNextClick = true;
     if (r[2] < 4 || r[3] < 4) {
-      active.dragStart = null;
+      a.dragStart = null;
       if (ui) showBox(ui.sel, null);
       toast(T.noArea, "warn");
-      if (active.keyReleased) finish("end");
-      return;
+      if (a.keyReleased) finish("end");
+      return false;
     }
-    active.rect = r;
+    a.rect = r;
     if (ui) showBox(ui.sel, r);
-    post({ type: "region", gid: active.gid, rect: r });
-    if (active.keyReleased) finish("end");
+    post({ type: "region", gid: a.gid, rect: r });
+    return true;
   }
 
   function onClick(e: MouseEvent) {
     if (!e.isTrusted) return;
-    if ((active && active.kind === "region") || performance.now() < suppressClickUntil) {
+    if ((active && active.kind === "region") || suppressNextClick) {
       if (host && e.composedPath().includes(host)) return;
+      suppressNextClick = false;
       swallow(e);
       e.preventDefault();
     }
@@ -662,7 +693,8 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
       const row = el("div");
       row.className = "item";
       row.dataset.id = item.id;
-      const meta = el("div", `${item.id} · ${item.kind} · ${item.path} · ${item.captureState} · ${item.transcription}`);
+      const extra = [(T.cstate as Record<string, string>)[item.captureState] ?? item.captureState, (T.tstatus as Record<string, string>)[item.transcription] ?? item.transcription].filter(Boolean);
+      const meta = el("div", [item.id, item.label ?? item.kind, item.path, ...extra].join(" · "));
       meta.className = "meta";
       const ta = el("textarea");
       ta.value = item.transcriptEdited ?? item.transcriptOriginal ?? "";
@@ -742,6 +774,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
   window.addEventListener("mousedown", onPointerDown, capture);
   window.addEventListener("pointerup", onPointerUp, capture);
   window.addEventListener("mouseup", onPointerUp, capture);
+  window.addEventListener("pointercancel", onPointerUp, capture);
   window.addEventListener("click", onClick, capture);
   window.addEventListener("dragstart", (e) => active && active.kind === "region" && own(e), capture);
   document.addEventListener("pointerout", (e) => {
