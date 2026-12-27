@@ -143,6 +143,21 @@ export class SessionStore {
     });
   }
 
+  /** Puts back a citation removed with deleteCitation (panel undo). */
+  async restoreCitation(citation: Citation, assets: Map<string, Uint8Array>): Promise<void> {
+    await this.queue.run(async () => {
+      if (!this.info.citations.includes(citation.id)) {
+        this.info.citations.push(citation.id);
+        this.info.citations.sort();
+      }
+      await this.saveInfoUnlocked();
+      for (const [name, data] of assets) {
+        if (ASSET_NAME.test(name)) await atomicWrite(join(this.dir, "assets", name), data);
+      }
+      await atomicWriteJson(join(this.dir, "citations", `${citation.id}.json`), citation);
+    });
+  }
+
   /** Stores a binary asset and returns its path relative to the session directory. */
   async writeAsset(name: string, data: Uint8Array): Promise<string> {
     if (!ASSET_NAME.test(name)) throw new Error(`Invalid asset name: ${name}`);
