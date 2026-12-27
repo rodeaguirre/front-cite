@@ -153,6 +153,39 @@ test("panel: holding Alt+R (key repeat) opens it and leaves it open", async () =
   }
 });
 
+test("Alt+R and Alt+P win over the page's own accesskeys, which come back afterwards", async () => {
+  const s = await startSession();
+  try {
+    const { page, origin } = s;
+    await page.route(`${origin}/accesskeys`, (r) =>
+      r.fulfill({ contentType: "text/html", body: '<h1>keys</h1><a id=r href="/elsewhere-r" accesskey="r">recent</a><a id=p href="/elsewhere-p" accesskey="P">print</a>' }),
+    );
+    await page.goto(`${origin}/accesskeys`);
+    await page.waitForSelector("frontend-cite-overlay");
+    const cdp = await page.context().newCDPSession(page);
+    // What Windows sends for Alt+letter: a system key down, then a system character event.
+    const altKey = async (code, key, vk) => {
+      const base = { code, key, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: 1, isSystemKey: true };
+      await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...base });
+      await cdp.send("Input.dispatchKeyEvent", { type: "char", ...base, text: key, unmodifiedText: key });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+    };
+    await altKey("KeyR", "r", 82);
+    await sleep(400);
+    assert.ok(page.url().endsWith("/accesskeys"), `the page's Alt+R must not navigate (went to ${page.url()})`);
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), "FRONTEND-CITE-OVERLAY", "the panel is open");
+    await page.keyboard.press("Escape");
+    await altKey("KeyP", "p", 80);
+    await sleep(400);
+    assert.ok(page.url().endsWith("/accesskeys"), "the page's Alt+P must not run");
+    await altKey("KeyP", "p", 80); // resume
+    await sleep(100);
+    assert.deepEqual(await page.evaluate(() => [r.getAttribute("accesskey"), p.getAttribute("accesskey")]), ["r", "P"], "accesskeys are restored");
+  } finally {
+    await s.close();
+  }
+});
+
 test("a reviewed page cannot load the recorder origin that holds the microphone permission", async () => {
   const s = await startSession();
   try {

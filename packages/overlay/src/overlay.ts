@@ -515,6 +515,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
         undoDelete();
       } else if (e.altKey && e.code === "KeyR") {
         e.preventDefault();
+        muteAccessKey(e);
         // Holding Alt+R repeats the key, and the repeats land here once focus moved into the panel.
         if (!e.repeat) togglePanel(false);
       }
@@ -523,6 +524,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
 
     if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyR" || e.code === "KeyP")) {
       own(e);
+      muteAccessKey(e);
       if (e.repeat) return;
       if (e.code === "KeyR") togglePanel(!panelOpen);
       else setPaused(!paused);
@@ -823,6 +825,7 @@ function offSiteNotice(cfg: OverlayConfig, binding: (payload: string) => void, A
       if (!e.isTrusted || g.__frontendCiteLoaded || !e.altKey || !e.shiftKey || e.code !== "KeyA") return;
       e.preventDefault();
       e.stopImmediatePropagation();
+      muteAccessKey(e);
       if (!e.repeat) allow();
     },
     true,
@@ -849,4 +852,39 @@ function offSiteNotice(cfg: OverlayConfig, binding: (payload: string) => void, A
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
   else mount();
+}
+
+/**
+ * Pages can bind Alt+letter with accesskey (Wikipedia: Alt+R, Alt+P). Chromium
+ * fires an access key from the character event that follows the key press,
+ * and preventDefault on keydown cannot stop it. So, while one of our shortcuts
+ * is held, matching accesskey attributes are lifted and then put back as they
+ * were, on key release or at the latest after two seconds.
+ */
+function muteAccessKey(e: KeyboardEvent): void {
+  const letter = /^Key([A-Z])$/.exec(e.code)?.[1]?.toLowerCase();
+  if (!letter) return;
+  const lifted: [Element, string][] = [];
+  for (const el of document.querySelectorAll("[accesskey]")) {
+    const value = el.getAttribute("accesskey") ?? "";
+    if (value.toLowerCase().split(/\s+/).includes(letter)) {
+      lifted.push([el, value]);
+      el.removeAttribute("accesskey");
+    }
+  }
+  if (!lifted.length) return;
+  let done = false;
+  const restore = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener("keyup", onUp, true);
+    window.removeEventListener("blur", restore);
+    for (const [el, value] of lifted) if (!el.hasAttribute("accesskey")) el.setAttribute("accesskey", value);
+  };
+  const onUp = (u: KeyboardEvent) => {
+    if (u.code === e.code || u.key === "Alt") setTimeout(restore, 0);
+  };
+  window.addEventListener("keyup", onUp, true);
+  window.addEventListener("blur", restore);
+  setTimeout(restore, 2000);
 }
