@@ -1,0 +1,10 @@
+{
+  "name": "frontend-cite",
+  "version": "0.1.0",
+  "description": "Open a Frontend Cite review from Claude Code and triage the citations in batch. Uses the standalone frontend-cite CLI; the engine works without Claude.",
+  "author": {
+    "name": "Frontend Cite contributors"
+  },
+  "license": "Apache-2.0",
+  "keywords": ["frontend", "review", "feedback", "voice", "playwright"]
+}

@@ -1,0 +1,77 @@
+# Guía en español
+
+Frontend Cite sirve para **citar una parte de una interfaz mientras la usás**, como cuando seleccionás un fragmento de una conversación para responderle. Apuntás, mantenés una tecla, decís qué cambiarías y seguís navegando. La herramienta guarda qué estabas viendo cuando dijiste «esto».
+
+## Qué no hace
+
+- No usa extensiones de navegador: abre una ventana aparte de Edge o Chrome.
+- No modifica la aplicación que revisás. Alcanza con una URL.
+- No necesita cuenta de IA, claves de API ni conexión: todo se procesa en tu equipo.
+- No graba de forma continua: solo captura evidencia mientras mantenés una tecla de cita. No registra lo que escribís ni el recorrido del mouse.
+
+## Primeros pasos
+
+Necesitás Node.js 22 o posterior y Edge o Chrome. En Windows 11, Edge ya viene instalado.
+
+```
+npm ci
+npm run build
+npm link --workspace packages/cli
+frontend-cite doctor
+frontend-cite review --url http://localhost:3000
+```
+
+`review` abre el navegador y devuelve un identificador de sesión. La sesión sigue activa aunque el comando termine. Si la aplicación pide iniciar sesión, iniciala vos en esa ventana. Para conservar ese login entre sesiones usá `--profile <nombre>`.
+
+## Gestos
+
+| Gesto | Resultado |
+|---|---|
+| Mouse solo | Navegar, seleccionar, arrastrar y hacer scroll como siempre |
+| Mantener **Espacio** | Fija el elemento bajo el puntero al presionar, graba mientras lo mantenés y guarda al soltar |
+| Mantener **V** y arrastrar | La voz empieza con V. Soltar el mouse fija el área; soltar V cierra la nota |
+| Mantener **Shift + Espacio** | Cita la vista completa, incluidos menús o modales abiertos |
+| **Ctrl + Shift + Espacio** | Cita el elemento bajo el puntero aunque estés escribiendo en un campo |
+| **Esc** | Cancela la cita en curso |
+| **Alt + R** | Panel de notas: editar (se conserva el original), borrar, Ctrl + Z para deshacer |
+| **Alt + P** | Pausar o reanudar |
+
+Dentro de campos, editores y composición IME, Espacio y V escriben normalmente. Un toque corto de Espacio o V vuelve a la página, así que el scroll y la activación de botones siguen funcionando.
+
+Mientras hablás podés mover el mouse: la cita queda asociada al elemento y a la vista del momento en que presionaste la tecla.
+
+## Al terminar
+
+```
+frontend-cite finish <sesión>
+frontend-cite show <sesión>
+frontend-cite export <sesión> --ids FR-002
+```
+
+La exportación genera `citations.md`, `citations.json` y los recursos con rutas relativas. El audio queda afuera salvo que uses `--audio`. Con `--no-screenshots` y `--no-transcripts` podés excluir más. **Las capturas pueden contener datos personales: revisalas antes de compartir.**
+
+## Si el micrófono no está disponible
+
+La cita se guarda igual, con captura y referencia. Escribí la nota en el panel (Alt + R) o con:
+
+```
+frontend-cite edit <sesión> FR-003 --text "Este botón debería ser rojo"
+```
+
+## Transcripción local (opcional)
+
+Instalá [whisper.cpp](https://github.com/ggml-org/whisper.cpp) y descargá un modelo multilingüe, por ejemplo `ggml-base.bin` (unos 148 MB). `frontend-cite doctor` te indica la ruta exacta donde guardarlo. La herramienta nunca descarga nada sola.
+
+## Con Claude Code
+
+Instalá el plugin desde este repositorio. Después decí «Abrime una revisión del frontend» o usá `/frontend-cite:review`. Al terminar, `/frontend-cite:triage` agrupa las citas por pantalla y componente. Te pregunta solo lo que cambia la implementación y propone una ficha por grupo. Los cambios se hacen recién cuando los aprobás. Marcar una cita como validada lo hacés solo vos.
+
+## Datos y borrado
+
+Las sesiones se guardan fuera de tus proyectos:
+
+- **Windows:** `%LOCALAPPDATA%\frontend-cite`
+- **macOS:** `~/Library/Application Support/frontend-cite`
+- **Linux:** `~/.local/share/frontend-cite`
+
+Borrás una sesión con `frontend-cite delete <sesión> --yes`. No hay telemetría. Más detalles en [PRIVACY.md](../PRIVACY.md).

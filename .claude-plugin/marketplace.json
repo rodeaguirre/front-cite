@@ -1,0 +1,21 @@
+{
+  "name": "frontend-cite",
+  "owner": {
+    "name": "Frontend Cite contributors"
+  },
+  "metadata": {
+    "description": "Cite parts of a web interface while you use it, then turn the citations into verifiable changes.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "frontend-cite",
+      "description": "Open a Frontend Cite review from Claude Code and triage the citations in batch. Uses the standalone frontend-cite CLI.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Frontend Cite contributors"
+      },
+      "source": "./integrations/claude-code"
+    }
+  ]
+}
