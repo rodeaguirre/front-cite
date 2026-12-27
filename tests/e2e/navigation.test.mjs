@@ -186,6 +186,54 @@ test("Alt+R and Alt+P win over the page's own accesskeys, which come back afterw
   }
 });
 
+/** Reads the panel's text boxes through CDP, which can see into the closed shadow root. */
+async function panelBoxes(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
+  const out = [];
+  const walk = async (n) => {
+    if (n.nodeName === "TEXTAREA") {
+      const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: n.backendNodeId });
+      const { result } = await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: "function(){return [this.value, this.placeholder]}", returnByValue: true });
+      out.push(result.value);
+    }
+    for (const c of [...(n.children ?? []), ...(n.shadowRoots ?? [])]) await walk(c);
+  };
+  await walk(root);
+  await cdp.detach();
+  return out;
+}
+
+test("panel: an open panel shows a transcript as soon as it is ready, without losing typing", async () => {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const transcriber = { name: "slow", async available() { return { ok: true, reason: null }; }, async transcribe() { await gate; return { text: "llegó la transcripción", language: "es" }; } };
+  const s = await startSession({ transcriber });
+  try {
+    const { page, engine, store } = s;
+    await page.mouse.move(...(await center(page, "th")));
+    await hold(page, "Space", 500);
+    await page.mouse.move(...(await center(page, "h1")));
+    await hold(page, "Space", 500);
+    await waitFor(async () => (await store.listCitations()).length === 2);
+    await page.keyboard.press("Alt+r");
+    await waitFor(async () => (await panelBoxes(page)).length === 2);
+    assert.match((await panelBoxes(page))[0][1], /Transcrib/);
+    // Type into the first box (still pending) and leave it focused while the transcripts arrive.
+    await page.keyboard.type("mi nota");
+    release();
+    await settled(engine);
+    await waitFor(async () => (await panelBoxes(page))[1][0] === "llegó la transcripción");
+    assert.equal((await panelBoxes(page))[0][0], "mi nota", "typing in progress is kept");
+    await page.keyboard.press("Tab");
+    const [first] = await store.listCitations();
+    await waitFor(async () => (await store.readCitation(first.id)).evidence.transcriptEdited === "mi nota");
+    assert.equal((await store.readCitation(first.id)).evidence.transcriptOriginal, "llegó la transcripción");
+  } finally {
+    await s.close();
+  }
+});
+
 test("a reviewed page cannot load the recorder origin that holds the microphone permission", async () => {
   const s = await startSession();
   try {

@@ -687,6 +687,11 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     const focused = u.root.activeElement as HTMLElement | null;
     const focusInside = !!focused && p.contains(focused);
     const focusedId = focused?.closest<HTMLElement>("[data-id]")?.dataset.id ?? null;
+    // Text the user is typing and has not saved yet survives the re-render.
+    const typing =
+      focused instanceof HTMLTextAreaElement && focusedId && focused.value !== (focused.dataset.rendered ?? "")
+        ? { id: focusedId, value: focused.value, start: focused.selectionStart, end: focused.selectionEnd }
+        : null;
     p.replaceChildren();
     const h = el("h2", `${T.panel} · ${panelItems.length}`);
     const actions = el("span");
@@ -706,15 +711,28 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
       row.className = "item";
       row.dataset.id = item.id;
       const extra = [(T.cstate as Record<string, string>)[item.captureState] ?? item.captureState, (T.tstatus as Record<string, string>)[item.transcription] ?? item.transcription].filter(Boolean);
-      const meta = el("div", [item.id, item.label ?? item.kind, item.path, ...extra].join(" · "));
+      let path = item.path;
+      try {
+        path = decodeURIComponent(item.path);
+      } catch {
+        /* keep it encoded */
+      }
+      const meta = el("div", [item.id, item.label ?? item.kind, path, ...extra].join(" · "));
       meta.className = "meta";
       const ta = el("textarea");
       ta.value = item.transcriptEdited ?? item.transcriptOriginal ?? "";
+      ta.dataset.rendered = ta.value;
       const pending = item.transcription === "pending" && !ta.value;
       ta.placeholder = pending ? T.transcribing : T.noText;
       ta.toggleAttribute("data-pending", pending);
       ta.setAttribute("aria-label", item.id);
-      ta.addEventListener("change", () => post({ type: "panel-edit", id: item.id, text: ta.value }));
+      const save = () => {
+        if (ta.value === ta.dataset.rendered) return;
+        ta.dataset.rendered = ta.value;
+        post({ type: "panel-edit", id: item.id, text: ta.value });
+      };
+      ta.addEventListener("change", save);
+      ta.addEventListener("blur", save);
       const del = el("button", T.del);
       del.addEventListener("click", () => {
         undoStack.push(item.id);
@@ -735,7 +753,14 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     // Keep keyboard focus inside the panel across re-renders.
     const focusedTag = focused?.tagName.toLowerCase() === "button" ? "button" : "textarea";
     const again = focusedId ? p.querySelector<HTMLElement>(`[data-id="${focusedId}"] ${focusedTag}`) : null;
-    if (again) again.focus();
+    if (again) {
+      again.focus();
+      if (typing && again instanceof HTMLTextAreaElement) {
+        again.value = typing.value;
+        again.removeAttribute("data-pending");
+        again.setSelectionRange(typing.start, typing.end);
+      }
+    }
     else if (focusOnRender && panelItems.length) {
       p.querySelector("textarea")?.focus();
       focusOnRender = false;

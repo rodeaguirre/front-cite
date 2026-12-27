@@ -401,7 +401,15 @@ export class Engine {
         citation.evidence.transcription = { ...t, status: "failed", provider: provider.name, error: cleanText((err as Error).message, 300) };
       }
     }
-    if (this.citations.get(citation.id) === citation) await this.store.writeCitation(citation);
+    if (this.citations.get(citation.id) === citation) {
+      await this.store.writeCitation(citation);
+      await this.refreshPanels();
+    }
+  }
+
+  /** Pushes the note list to every page; an overlay with its panel closed only keeps it. */
+  private async refreshPanels() {
+    await this.browser?.broadcast({ type: "panel-data", items: this.panelItems() });
   }
 
   /* ---------- panel ---------- */
@@ -475,6 +483,7 @@ export class Engine {
 
   private async broadcastState() {
     await this.browser?.broadcast(this.stateMessage());
+    await this.refreshPanels();
   }
 
   private text(key: "saved" | "interrupted" | "micFallback"): string {
