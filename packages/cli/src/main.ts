@@ -255,7 +255,15 @@ async function review(v: Values, o: Out): Promise<number> {
     const rt = await readRuntime(store.dir);
     if (rt?.state === "ready") break;
     if (rt?.state === "failed") {
-      o.print(`The browser could not start: ${rt.error}`, { ok: false, sessionId: store.sessionId, error: rt.error });
+      const net = /net::(ERR_[A-Z_]+)/.exec(rt.error ?? "")?.[1];
+      // A session that never opened holds nothing: remove it so it does not linger in `list`.
+      await store.destroy().catch(() => undefined);
+      o.print(
+        net
+          ? `Could not open the page (${net}). Check the address and your connection, then try again. No session was kept.`
+          : `The browser could not start: ${rt.error}. No session was kept.`,
+        { ok: false, reason: net ? "navigation-failed" : "browser-failed", error: rt.error },
+      );
       return 1;
     }
     if (Date.now() > deadline) {
