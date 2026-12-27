@@ -10,4 +10,6 @@ export function toneWav(path, seconds = 5, rate = 16000) {
   for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * i) / rate) * 12000), 44 + i * 2);
   writeFileSync(path, buf);
 }
-if (process.argv[2]) toneWav(process.argv[2]);
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2]) toneWav(process.argv[2]);

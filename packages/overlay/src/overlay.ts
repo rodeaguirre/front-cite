@@ -168,7 +168,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     <div class="pill" role="button" tabindex="-1" part="pill"><span class="dot"></span><span class="label"></span></div>
     <div class="toast" role="status" aria-live="polite"></div>
     <div class="box"></div><div class="sel"></div>
-    <div class="panel" role="dialog" aria-label="Frontend Cite"></div>`;
+    <div class="panel" role="dialog" aria-label="Frontend Cite" tabindex="-1"></div>`;
     const q = (s: string) => root.querySelector(s) as HTMLElement;
     ui = { root, pill: q(".pill"), toast: q(".toast"), box: q(".box"), sel: q(".sel"), panel: q(".panel") };
     ui.pill.addEventListener("click", (e) => {
@@ -621,6 +621,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     panelOpen = open;
     u.panel.style.display = open ? "block" : "none";
     if (open) {
+      focusOnRender = true;
       post({ type: "panel-list" });
       renderPanel();
     } else if (host && document.activeElement === host) {
@@ -634,10 +635,15 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     return n;
   }
 
+  let focusOnRender = false;
+
   function renderPanel() {
     const u = ensureUi();
     if (!u || !panelOpen) return;
     const p = u.panel;
+    const focused = u.root.activeElement as HTMLElement | null;
+    const focusInside = !!focused && p.contains(focused);
+    const focusedId = focused?.closest<HTMLElement>("[data-id]")?.dataset.id ?? null;
     p.replaceChildren();
     const h = el("h2", `${T.panel} · ${panelItems.length}`);
     const actions = el("span");
@@ -655,6 +661,7 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     for (const item of panelItems) {
       const row = el("div");
       row.className = "item";
+      row.dataset.id = item.id;
       const meta = el("div", `${item.id} · ${item.kind} · ${item.path} · ${item.captureState} · ${item.transcription}`);
       meta.className = "meta";
       const ta = el("textarea");
@@ -679,6 +686,14 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     const hint = el("div", T.hint);
     hint.className = "hint";
     p.append(hint);
+    // Keep keyboard focus inside the panel across re-renders.
+    const focusedTag = focused?.tagName.toLowerCase() === "button" ? "button" : "textarea";
+    const again = focusedId ? p.querySelector<HTMLElement>(`[data-id="${focusedId}"] ${focusedTag}`) : null;
+    if (again) again.focus();
+    else if (focusOnRender && panelItems.length) {
+      p.querySelector("textarea")?.focus();
+      focusOnRender = false;
+    } else if (focusInside || focusOnRender) p.focus();
   }
 
   function undoDelete() {
