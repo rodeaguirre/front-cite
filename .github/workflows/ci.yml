@@ -44,7 +44,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: End-to-end (headless, synthetic audio)
-        run: npm run test:e2e
+        run: npm run build && node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/ci-annotations.mjs --test-reporter-destination=stdout "tests/e2e/**/*.test.mjs"
         continue-on-error: ${{ !matrix.e2e-required }}
         env:
           FC_CHANNEL: ${{ matrix.channel }}
