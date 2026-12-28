@@ -16,6 +16,7 @@ import { runDaemon, transcriberFor, type LaunchSpec } from "./daemon.js";
 import { detectServers, knownDevCommand } from "./detect.js";
 import { MODEL_INFO, runDoctor } from "./doctor.js";
 import { setupTranscription, transcriptionPlan } from "./setup-transcription.js";
+import { runMcpServer } from "./mcp.js";
 import { callDaemon, launchFile, logFile, openSession, readRuntime, type LiveSession } from "./runtime.js";
 
 const HELP = `frontend-cite ${TOOL_VERSION}
@@ -35,6 +36,7 @@ Usage
   frontend-cite delete <session> --yes            remove a session and all its files
   frontend-cite doctor [--mic]                    check runtime, browser, microphone and model
   frontend-cite setup-transcription [--yes]       download and verify whisper.cpp + base model (asks first)
+  frontend-cite mcp                               Model Context Protocol server on stdio (for coding agents)
 
 Review options
   --url <url>             page to open (http or https). Without it, local dev servers are detected.
@@ -99,6 +101,7 @@ export async function main(argv: string[]): Promise<number> {
     if (!isSessionId(rest[0])) throw new Error("invalid session id");
     return runDaemon(rest[0]);
   }
+  if (cmd === "mcp") return runMcpServer();
   if (cmd === "doctor") return doctor(rest.includes("--mic"), out(rest.includes("--json")));
   if (cmd === "setup-transcription") return setupCmd(rest.includes("--yes"), out(rest.includes("--json")));
   const { values, positionals } = parseArgs({

@@ -10,7 +10,9 @@ const ALLOWED = {
   "browser-playwright": ["@frontend-cite/core", "@frontend-cite/overlay", "@frontend-cite/voice", "playwright-core"],
   cli: ["@frontend-cite/core", "@frontend-cite/overlay", "@frontend-cite/voice", "@frontend-cite/browser-playwright", "playwright-core"],
 };
-const AGENT_WORDS = /\b(claude|anthropic|openai|codex|copilot|mcp)\b/i;
+const AGENT_WORDS = /\b(claude|anthropic|openai|codex|copilot)\b/i;
+// MCP is an open protocol, served by the CLI only; the engine packages stay unaware of it.
+const PROTOCOL_WORDS = /\bmcp\b/i;
 
 async function* files(dir) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -33,7 +35,7 @@ for (const [pkg, allowed] of Object.entries(ALLOWED)) {
         problems++;
       }
     }
-    if (AGENT_WORDS.test(src)) {
+    if (AGENT_WORDS.test(src) || (pkg !== "cli" && PROTOCOL_WORDS.test(src))) {
       console.error(`${file}: agent-specific reference outside integrations/`);
       problems++;
     }
