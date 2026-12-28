@@ -1,6 +1,6 @@
 {
   "name": "@frontend-cite/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Session state, citation contract and local persistence for Frontend Cite. No browser or agent dependencies.",
   "license": "Apache-2.0",
   "type": "module",

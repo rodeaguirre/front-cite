@@ -1,6 +1,6 @@
 {
   "name": "@frontend-cite/browser-playwright",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Visible Chromium session, isolated-world overlay injection, DOM resolution and screenshots for Frontend Cite.",
   "license": "Apache-2.0",
   "type": "module",
@@ -9,9 +9,9 @@
   "exports": { ".": "./dist/index.js" },
   "files": ["dist"],
   "dependencies": {
-    "@frontend-cite/core": "0.1.0",
-    "@frontend-cite/overlay": "0.1.0",
-    "@frontend-cite/voice": "0.1.0",
+    "@frontend-cite/core": "0.2.0",
+    "@frontend-cite/overlay": "0.2.0",
+    "@frontend-cite/voice": "0.2.0",
     "playwright-core": "1.65.2"
   }
 }

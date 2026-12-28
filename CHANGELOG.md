@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- `frontend-cite mcp`: local MCP server on stdio for coding agents, with screenshots as images. No new dependencies.
+- One agent-neutral skill shared by the Claude Code and Codex plugins; Codex plugin and marketplace added.
+- Notes panel: listen to a note, go back to the cited place, live transcript updates.
+- Allow another site mid-session (notice, Alt+Shift+A); shortcuts win over page accesskeys.
+- `setup-transcription` installs a pinned, checksum-verified whisper.cpp and base model after confirmation.
+- Fixes: screenshots no longer include the overlay pill; region selection with touchpads and drags already in progress.
+
 ## 0.1.0 (unreleased)
 
 First pre-release.

@@ -1,6 +1,6 @@
 {
   "name": "frontend-cite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Cite parts of a web interface while you use it: point, speak, keep browsing. Local-first, no browser extension, no AI account.",
   "license": "Apache-2.0",
   "type": "module",
@@ -20,10 +20,10 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@frontend-cite/browser-playwright": "0.1.0",
-    "@frontend-cite/core": "0.1.0",
-    "@frontend-cite/overlay": "0.1.0",
-    "@frontend-cite/voice": "0.1.0",
+    "@frontend-cite/browser-playwright": "0.2.0",
+    "@frontend-cite/core": "0.2.0",
+    "@frontend-cite/overlay": "0.2.0",
+    "@frontend-cite/voice": "0.2.0",
     "playwright-core": "1.65.2"
   },
   "bundleDependencies": [

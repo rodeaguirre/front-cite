@@ -51,7 +51,7 @@ jobs:
       - name: Self-contained package installs and runs
         run: |
           node scripts/pack-cli.mjs dist-pack
-          npm install -g --ignore-scripts dist-pack/frontend-cite-0.1.0.tgz
+          npm install -g --ignore-scripts dist-pack/frontend-cite-0.2.0.tgz
           frontend-cite --version
           frontend-cite doctor --json
         shell: bash

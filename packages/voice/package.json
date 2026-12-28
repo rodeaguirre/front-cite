@@ -1,6 +1,6 @@
 {
   "name": "@frontend-cite/voice",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local audio capture page and swappable local transcription providers for Frontend Cite.",
   "license": "Apache-2.0",
   "type": "module",
@@ -9,6 +9,6 @@
   "exports": { ".": "./dist/index.js" },
   "files": ["dist"],
   "dependencies": {
-    "@frontend-cite/core": "0.1.0"
+    "@frontend-cite/core": "0.2.0"
   }
 }

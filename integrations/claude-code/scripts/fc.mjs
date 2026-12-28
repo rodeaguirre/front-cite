@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const COMPATIBLE = /^0\.1\.\d+$/;
+const COMPATIBLE = /^0\.2\.\d+$/;
 
 function globalEntry() {
   // `npm root -g` takes no user input, so running it through the shell on Windows is safe.
@@ -31,7 +31,7 @@ if (!entry || !existsSync(entry)) {
     [
       "The frontend-cite CLI is not installed.",
       "Install it once (it uses the Edge or Chrome already on this computer; no browser download):",
-      "  npm install -g frontend-cite@0.1   (once the package is published)",
+      "  npm install -g frontend-cite@0.2   (once the package is published)",
       "Or set FRONTEND_CITE_BIN to the path of frontend-cite/bin/frontend-cite.js from a local checkout.",
       "Then check the setup with: frontend-cite doctor",
     ].join("\n"),
@@ -40,7 +40,7 @@ if (!entry || !existsSync(entry)) {
 }
 const version = packageVersion(entry);
 if (!version || !COMPATIBLE.test(version)) {
-  console.error(`frontend-cite ${version ?? "(unknown version)"} found at ${entry}, but this plugin needs 0.1.x. Update with: npm install -g frontend-cite@0.1`);
+  console.error(`frontend-cite ${version ?? "(unknown version)"} found at ${entry}, but this plugin needs 0.2.x. Update with: npm install -g frontend-cite@0.2`);
   process.exit(126);
 }
 const r = spawnSync(process.execPath, [entry, ...process.argv.slice(2)], { stdio: "inherit", windowsHide: true });

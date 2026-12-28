@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "frontend-cite",
+  "version": "0.2.0",
+  "description": "Cite parts of a web interface while you use it (point, speak, keep browsing), then turn the citations into grouped, traceable changes. Uses the standalone frontend-cite CLI.",
+  "author": { "name": "Frontend Cite contributors" },
+  "license": "Apache-2.0",
+  "keywords": ["frontend", "review", "feedback", "voice", "playwright"]
+}

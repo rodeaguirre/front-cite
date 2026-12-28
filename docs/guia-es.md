@@ -26,7 +26,7 @@ Dentro del repositorio, ejecutá la CLI con `npx frontend-cite …`. Para usarla
 
 ```
 node scripts/pack-cli.mjs dist-pack
-npm install -g --ignore-scripts dist-pack/frontend-cite-0.1.0.tgz
+npm install -g --ignore-scripts dist-pack/frontend-cite-0.2.0.tgz
 ```
 
 `review` abre el navegador y devuelve un identificador de sesión. La sesión sigue activa aunque el comando termine. Si la aplicación pide iniciar sesión, iniciala vos en esa ventana. Para conservar ese login entre sesiones usá `--profile <nombre>`.
@@ -80,9 +80,27 @@ frontend-cite setup-transcription --yes  # descarga, verifica SHA-256 y configur
 
 Instala whisper.cpp (~9 MB) y el modelo multilingüe base (~148 MB), ambos con licencia MIT, en tu carpeta de datos. Para transcribir una sesión anterior: `frontend-cite transcribe <sesión>`. En otras plataformas instalá [whisper.cpp](https://github.com/ggml-org/whisper.cpp) a mano; `frontend-cite doctor` te indica la ruta del modelo. La herramienta nunca descarga nada sin tu confirmación.
 
-## Con Claude Code
+## Con Claude Code o Codex
 
-Instalá el plugin desde este repositorio. Después decí «Abrime una revisión del frontend» o usá `/frontend-cite:review`. Al terminar, `/frontend-cite:triage` agrupa las citas por pantalla y componente. Te pregunta solo lo que cambia la implementación y propone una ficha por grupo. Los cambios se hacen recién cuando los aprobás. Marcar una cita como validada lo hacés solo vos.
+Los dos plugins incluyen el mismo skill y el servidor MCP `frontend-cite mcp`, con el que el agente abre la revisión, lee tus citas y ve las capturas como imágenes.
+
+**Claude Code:**
+
+```
+/plugin marketplace add <owner>/<este repositorio>
+/plugin install frontend-cite@frontend-cite
+```
+
+**Codex:**
+
+```
+codex plugin marketplace add <owner>/<este repositorio>
+codex plugin add frontend-cite@frontend-cite
+```
+
+Después decí «Abrime una revisión del frontend de http://localhost:3000». Citá en el navegador y, cuando termines, decí «listo» en el chat. El agente agrupa las citas por pantalla y componente, te pregunta solo lo que cambia la implementación y propone una ficha por grupo. Los cambios se hacen recién cuando los aprobás. Marcar una cita como validada lo hacés solo vos.
+
+Cualquier otro cliente MCP sirve: registrá un servidor stdio con el comando `frontend-cite` y el argumento `mcp`.
 
 ## Datos y borrado
 

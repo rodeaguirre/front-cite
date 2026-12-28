@@ -7,7 +7,7 @@ Cite parts of a web interface while you use it, the way you would quote a messag
 - **No AI account, API key or network call.** Capture, storage and optional transcription all run on your machine. Claude Code is the first adapter, but the engine does not need it.
 - **No continuous recording.** Evidence is captured only while you hold a citation key. There is no keystroke log and no mouse trail.
 
-> Status: **0.1.0, pre-release. Tested on Windows only** (Windows 11 with Edge). macOS and Linux may work but have not been tried; reports are welcome. It is not on npm yet: install from a checkout (below). See [Platforms](#platforms).
+> Status: **0.2.0, pre-release. Tested on Windows only** (Windows 11 with Edge). macOS and Linux may work but have not been tried; reports are welcome. It is not on npm yet: install from a checkout (below). See [Platforms](#platforms).
 
 Español: [docs/guia-es.md](docs/guia-es.md)
 
@@ -62,7 +62,7 @@ Inside the checkout, run the CLI as `npx frontend-cite …`. To install it for e
 
 ```
 node scripts/pack-cli.mjs dist-pack
-npm install -g --ignore-scripts dist-pack/frontend-cite-0.1.0.tgz
+npm install -g --ignore-scripts dist-pack/frontend-cite-0.2.0.tgz
 frontend-cite doctor
 ```
 
@@ -86,18 +86,36 @@ It fetches a pinned whisper.cpp CPU build (~9 MB) and the multilingual base mode
 1. Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and put `whisper-cli` on your PATH, or set `transcription.bin` in the config file.
 2. Download a multilingual ggml model, for example `ggml-base.bin` (about 148 MB, Spanish and English), and save it as `<data folder>/models/ggml-base.bin`, or set `transcription.model`. `doctor` prints the exact path and the current download location. Nothing is downloaded automatically.
 
-## Claude Code
+## Use it from a coding agent
 
-The plugin in [`integrations/claude-code`](integrations/claude-code) runs the same CLI and adds a skill for batch triage:
+The capture engine works on its own. Agents connect to it in two ways, both included:
+
+- **MCP server.** `frontend-cite mcp` is a local Model Context Protocol server on stdio. Agents get typed tools (`open_review`, `finish_review`, `list_citations`, `get_citation` with the screenshot as an image, `record_interpretation`, `set_resolution`, `export_review`…). It opens no network port, never returns audio, and labels page and speech text as untrusted data. No tool can mark a citation as validated: only you can.
+- **Skill.** One agent-neutral `SKILL.md` ([`integrations/skill`](integrations/skill/frontend-cite/SKILL.md)) teaches the workflow: check transcription, open the review, wait for you, group citations into change cards, change code only after you approve, record what was done.
+
+Both plugins below bundle the two. They do not download the engine: they look for a compatible `frontend-cite` (0.2.x) in the global npm install, or at the path in `FRONTEND_CITE_BIN`, and run it without a shell.
+
+### Claude Code
 
 ```
 /plugin marketplace add <owner>/<this repository>
 /plugin install frontend-cite@frontend-cite
 ```
 
-Then say "open a frontend review" or use `/frontend-cite:review http://localhost:3000`. When you are done, `/frontend-cite:triage` finishes the session. Claude groups the citations by screen and component, asks only about ambiguities that change the implementation, and proposes one card per group. Changes are made only after you approve them. Each one is traced back to its FR id with `frontend-cite resolve`. Only you can mark a citation as validated.
+Then say "open a frontend review" or use `/frontend-cite:review http://localhost:3000`. When you are done, say so, or run `/frontend-cite:triage`.
 
-The plugin does not bundle or download the engine. It looks for a compatible `frontend-cite` (0.1.x) in the global npm install, or at the path in `FRONTEND_CITE_BIN`. Until the package is published, point that variable at `packages/cli/bin/frontend-cite.js` in your checkout. If no compatible CLI is found, it tells you how to get one.
+### Codex
+
+```
+codex plugin marketplace add <owner>/<this repository>
+codex plugin add frontend-cite@frontend-cite
+```
+
+Then ask Codex to open a frontend review of your URL. The marketplace file is [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json).
+
+### Any other MCP client
+
+Register a stdio server with the command `frontend-cite` and the argument `mcp`.
 
 ## Commands
 
