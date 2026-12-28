@@ -62,7 +62,7 @@ Inside the checkout, run the CLI as `npx frontend-cite …`. To install it for e
 
 ```
 node scripts/pack-cli.mjs dist-pack
-npm install -g --ignore-scripts dist-pack/frontend-cite-0.2.0.tgz
+npm install -g --ignore-scripts ./dist-pack/frontend-cite-0.2.0.tgz
 frontend-cite doctor
 ```
 
