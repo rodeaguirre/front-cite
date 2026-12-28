@@ -156,7 +156,9 @@ function frontendCiteOverlay(cfg: OverlayConfig): void {
     host = document.createElement("frontend-cite-overlay");
     host.setAttribute(ATTR, "");
     host.style.cssText =
-      "all:initial!important;position:fixed!important;inset:0!important;pointer-events:none!important;z-index:2147483647!important;contain:layout style!important;display:block!important;";
+      // Not "all" and not display: screenshots hide the overlay with a display rule, and
+      // an inline !important on display would win over it.
+      "margin:0!important;padding:0!important;border:0!important;background:none!important;opacity:1!important;transform:none!important;filter:none!important;position:fixed!important;inset:0!important;pointer-events:none!important;z-index:2147483647!important;contain:layout style!important;";
     const root = host.attachShadow({ mode: "closed" });
     root.innerHTML = `<style>
       :host{all:initial}
@@ -934,7 +936,7 @@ function offSiteNotice(cfg: OverlayConfig, binding: (payload: string) => void, A
     if (g.__frontendCiteLoaded || !document.documentElement) return;
     const el = document.createElement("frontend-cite-overlay");
     el.setAttribute(ATTR, "off-site");
-    el.style.cssText = "all:initial!important;position:fixed!important;left:12px!important;bottom:12px!important;z-index:2147483647!important;display:block!important;";
+    el.style.cssText = "margin:0!important;padding:0!important;border:0!important;background:none!important;opacity:1!important;transform:none!important;filter:none!important;position:fixed!important;left:12px!important;bottom:12px!important;z-index:2147483647!important;";
     const root = el.attachShadow({ mode: "closed" });
     root.innerHTML = `<style>
       *{box-sizing:border-box;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}

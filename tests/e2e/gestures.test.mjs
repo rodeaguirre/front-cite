@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { validateCitation } from "../../packages/core/dist/index.js";
 import { startSession, hold, settled, center, sleep, waitFor } from "./helpers.mjs";
+import { decodePng } from "../fixtures/png.mjs";
 
 let s;
 before(async () => { s = await startSession(); });
@@ -123,6 +124,26 @@ test("V released before any drag (touchpad users): the next drag marks the area"
   assert.equal(c.kind, "region");
   assert.equal(c.captureState, "complete", c.warnings.join());
   assert.deepEqual(c.region.rectCssPx, [250, 250, 200, 150]);
+});
+
+test("screenshots never show the overlay's own pill", async () => {
+  const { page, engine, store } = s;
+  const pill = await page.evaluate(() => getComputedStyle(document.querySelector("frontend-cite-overlay")).display);
+  assert.notEqual(pill, "none", "the pill is visible on the page");
+  await page.mouse.move(...(await center(page, "h1")));
+  await hold(page, "Space", 400);
+  await settled(engine);
+  const c = (await store.listCitations()).at(-1);
+  const png = decodePng(await readFile(join(store.dir, c.evidence.screenshot)));
+  // The pill sits at the bottom right on a dark background (#18181b).
+  let dark = 0;
+  for (let y = png.height - 50; y < png.height - 8; y++) {
+    for (let x = png.width - 260; x < png.width - 8; x++) {
+      const [r, g, b] = png.pixel(x, y);
+      if (r < 90 && g < 90 && b < 90) dark++;
+    }
+  }
+  assert.ok(dark < 200, `the pill appears in the screenshot (${dark} dark pixels)`);
 });
 
 test("Shift+Space cites the whole view including an open modal", async () => {
